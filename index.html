@@ -113,6 +113,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
 #mgMenu .mgl small{display:block;font-family:var(--body);font-weight:800;font-size:13px;-webkit-text-stroke:0;opacity:.95;margin-top:2px}
 #mg{position:fixed;inset:0;z-index:30;background:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
 #mgc{position:absolute;inset:0;width:100%;height:100%;display:block}
+#zoomBox{position:absolute;border:4px solid #fff;border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.3);pointer-events:none;transition:border-color .2s}
+#zoomBox b{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);background:#14213d;color:#fff;border-radius:8px;padding:1px 8px;font:900 11px Nunito,sans-serif;letter-spacing:.5px;white-space:nowrap}
 #mgTop{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;align-items:center;gap:8px;padding:0 10px;pointer-events:none}
 #mgTitle{font-family:var(--chunky);font-size:20px;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;flex:1;min-width:0}
 #mgInfo{font-family:var(--chunky);font-size:18px;color:#fff;background:rgba(0,0,0,.35);border-radius:999px;padding:4px 12px;white-space:nowrap}
@@ -222,6 +224,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
 </div>
 <div id="mg" hidden>
   <canvas id="mgc"></canvas>
+  <div id="zoomBox" hidden><b>TEACHER</b></div>
   <div id="mgTop"><span id="mgTitle"></span><span id="mgInfo"></span><button id="mgX" type="button" aria-label="Close">&#10005;</button></div>
   <div id="mgCtl"></div>
   <div class="card" id="mgHelp" hidden><div class="big" id="mgHT"></div><p id="mgHP"></p><button class="btn" id="mgGo" type="button">START</button></div>
@@ -603,7 +606,8 @@ function makePerson(o){
   const kRh=(o.hairStyle==='man'?0.171:0.186)+0.003, kGeo=new THREE.SphereGeometry(kRh,28,8,0,Math.PI*2,0,Math.asin(Math.min(0.95,(o.kipR||0.1)/kRh)));
   kGeo.rotateX(0.35); const kip=new THREE.Mesh(kGeo,kipM);kip.scale.set(0.93,1.08,1);head.add(kip);
   // beard + glasses (headmaster)
-  if(o.beard){const bm=pbr(o.beard,{roughness:0.98});
+  if(o.beard){const bm=o.beardDots?pbr(0xffffff,{map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#'+o.beard.toString(16).padStart(6,'0');x.fillRect(0,0,w,h);
+      for(let i=0;i<300;i++){x.fillStyle='rgba(20,20,22,'+(0.12+Math.random()*0.18)+')';x.beginPath();x.arc(Math.random()*w,Math.random()*h,0.8+Math.random()*1.1,0,7);x.fill();}})}):pbr(o.beard,{roughness:0.98});
     const bd=new THREE.Mesh(new THREE.SphereGeometry(0.128,22,14,0,Math.PI*2,Math.PI*0.45,Math.PI*0.55),bm);const bl=o.beardLen||0.62;bd.scale.set(1.0+(bl-0.62)*0.1,bl,1.02+(bl-0.62)*0.15);bd.position.set(0,-0.052-(bl-0.62)*0.03,-0.03);head.add(bd);
     const mu=new THREE.Mesh(new THREE.SphereGeometry(0.04,12,8),bm);mu.scale.set(1.5,0.4,0.6);mu.position.set(0,-0.06,-0.157);head.add(mu);
     mouth.position.z=-0.16; mouth.position.y=-0.088; }
@@ -653,7 +657,7 @@ function makeHeadmaster(){
 }
 // the teacher in the Sweets deal game: friendly cartoon from the user's photo (grey hair, full grey beard, thin glasses, black suit, teal tie)
 function makeTeacher(){
-  const p=makePerson({skin:0xf0c4a2,hair:0xb8b3ab,beard:0xc9c4bc,beardLen:1.0,shirt:0xffffff,collar:0xffffff,pants:0x15161a,jacket:0x15161a,shoe:0x111111,tie:0x0f6e6a,tieDots:true,glasses:true,glassC:0xb8bcc4,hairStyle:'man',bulk:1.3,leg:0.9,kipR:0.08,eye:0x4a3a2a});
+  const p=makePerson({skin:0xf0c4a2,hair:0xb8b3ab,beard:0xc9c4bc,beardDots:true,beardLen:1.0,shirt:0xffffff,collar:0xffffff,pants:0x15161a,jacket:0x15161a,shoe:0x111111,tie:0x0f6e6a,tieDots:true,glasses:true,glassC:0xb8bcc4,hairStyle:'man',bulk:1.3,leg:0.9,kipR:0.08,eye:0x4a3a2a});
   p.g.scale.set(1.06,1.08,1.06); p.g.visible=false;
   return {g:p.g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR};
 }
@@ -667,6 +671,7 @@ function makeTeacher2(){
 function teacherExtras(p,o){
   p.head.traverse(m=>{ if(!m.isMesh) return; if(o.bald&&m.material===p.mats.hair) m.visible=false; if(o.noKip&&m.material===p.mats.kip) m.visible=false; });
   if(o.noTie) p.tie.visible=false;
+  if(o.baldTop){ const cap=new THREE.Mesh(new THREE.SphereGeometry(0.1745,32,12,0,Math.PI*2,0,0.95),p.mats.skin); cap.rotation.x=0.12; p.head.add(cap); }
   if(o.lanyard){ const lm=pbr(0x3b8fe0,{roughness:0.7}), lg=new THREE.Group(); lg.position.copy(p.tie.position); p.g.add(lg);
     [-1,1].forEach(sd=>{const b=new THREE.Mesh(BOX,lm); b.scale.set(0.02,0.34,0.008); b.position.set(sd*0.05,-0.12,-0.004); b.rotation.z=sd*0.22; lg.add(b);});
     const card=new THREE.Mesh(BOX,pbr(0xffffff,{roughness:0.5})); card.scale.set(0.07,0.09,0.008); card.position.set(0,-0.33,-0.006); lg.add(card); }
@@ -679,7 +684,7 @@ function makeTeacher3(){
 }
 // phone game teacher: very short hair, full ginger-brown beard, navy suit, open collar, blue lanyard
 function makeTeacher4(){
-  const o={skin:0xf0bfa0,hair:0x8a5a3a,beard:0x9c5c32,beardLen:1.0,shirt:0xffffff,collar:0xffffff,pants:0x1f2433,jacket:0x1f2433,shoe:0x111111,tie:0x1f2433,hairStyle:'man',bulk:1.5,leg:0.9,eye:0x5a8a7a,noKip:true,noTie:true,lanyard:true};
+  const o={skin:0xf0bfa0,hair:0x8a5a3a,beard:0x9c5c32,beardLen:1.0,shirt:0xffffff,collar:0xffffff,pants:0x1f2433,jacket:0x1f2433,shoe:0x111111,tie:0x1f2433,hairStyle:'man',bulk:1.5,leg:0.9,eye:0x5a8a7a,noKip:true,noTie:true,baldTop:true};
   const p=makePerson(o); teacherExtras(p,o); p.g.scale.set(1.08,1.1,1.08); p.g.visible=false;
   return {g:p.g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR};
 }
@@ -1409,6 +1414,17 @@ function showSets(id){ classChair.visible=id==='phone'; packOnBack(id!=='phone')
 const phoneDesk=new THREE.Group(); { const b=new THREE.Mesh(BOX,lam(0x14213d)); b.scale.set(0.16,0.03,0.3); phoneDesk.add(b);
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.13,0.25),new THREE.MeshBasicMaterial({color:0x30405a})); scr.rotation.x=-Math.PI/2; scr.position.y=0.017; phoneDesk.add(scr); phoneDesk.scr=scr; }
 phoneDesk.position.set(-0.75,1.0,ROOM_Z+1.25); phoneDesk.visible=false; scene.add(phoneDesk);
+// chemistry bench for the phone game: a table with bubbling flasks
+const chemSet=new THREE.Group(); { const top=new THREE.Mesh(BOX,lam(0x2b2f3a)); top.scale.set(1.3,0.06,0.6); top.position.y=0.9; chemSet.add(top);
+  [[-0.55,-0.22],[0.55,-0.22],[-0.55,0.22],[0.55,0.22]].forEach(([x,z])=>{const l=new THREE.Mesh(BOX,lam(0x6b7280));l.scale.set(0.06,0.9,0.06);l.position.set(x,0.45,z);chemSet.add(l);});
+  const glass=lam(0xdff3ff,{transparent:true,opacity:0.55});
+  [[-0.4,0x22c55e],[-0.05,0xff4b8b],[0.35,0x3b82f6]].forEach(([x,c],i)=>{ const f=new THREE.Group(); f.position.set(x,0.93,0);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.11,16,12),glass); b.position.y=0.11; f.add(b);
+    const liq=new THREE.Mesh(new THREE.SphereGeometry(0.095,16,10,0,Math.PI*2,Math.PI*0.45,Math.PI*0.55),lam(c)); liq.position.y=0.11; f.add(liq);
+    const nk=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.16,10),glass); nk.position.y=0.27; f.add(nk);
+    for(let k=0;k<3;k++){const bub=new THREE.Mesh(new THREE.SphereGeometry(0.022,8,6),lam(c,{transparent:true,opacity:0.8})); bub.position.set(0,0.36+k*0.08,0); bub.userData.k=k; f.add(bub); chemSet.userData.bubs=(chemSet.userData.bubs||[]).concat(bub);}
+    chemSet.add(f); }); }
+chemSet.position.set(2.3,0,ROOM_Z-1.7); chemSet.rotation.y=-0.3; chemSet.visible=false; scene.add(chemSet);
 const classChair=new THREE.Group(); { const wood=lam(0xd99a5b), metal=lam(0x6b7280);
   const seat=new THREE.Mesh(BOX,wood); seat.scale.set(0.62,0.07,0.56); seat.position.y=0.48; classChair.add(seat);
   const back=new THREE.Mesh(BOX,wood); back.scale.set(0.62,0.5,0.06); back.position.set(0,0.82,0.3); classChair.add(back);
@@ -1461,7 +1477,7 @@ const SCENES={
       dangerRing.visible=true; dangerRing.position.set(g.hx,0.04,CORR_Z-0.2); dangerRing.material.opacity=g.near?0.75:0.4;
       camera.position.set(g.bx*0.5-0.8,portrait?3.4:2.7,CORR_Z+(portrait?8.5:6.4)); camLook.set(g.bx*0.3+0.5,portrait?0.9:1.3,CORR_Z-1.6); } },
   phone:{ enter(g){ resetPoses(); boy.g.visible=true; hm.g.visible=false; tch4.g.visible=true; boyShadow.visible=hmShadow.visible=false; g.lk=0;
-      boardWrite('CHUMASH',['Bereishis: In the beginning...','1. Who made the world?','2. How many days?','3. What was made on day 1?']); },
+      boardWrite('CHEMISTRY',['H2O = water   NaCl = salt','2H2 + O2 -> 2H2O','Acids turn litmus RED','Test on Friday!']); chemSet.visible=true; },
     scene(g,dt,now){ resetPoses(); boy.g.rotation.y=0; boy.g.position.set(-0.9,-0.28,ROOM_Z+2.05); boy.legL.rotation.x=boy.legR.rotation.x=Math.PI/2;
       const ring=g.state==='ring', away=g.state==='hidden';
       // pocket animation: arm comes down to the hip, phone disappears; then he takes it out again
@@ -1471,7 +1487,7 @@ const SCENES={
       boy.phone.visible=g.pk<0.75; boy.phone.rotation.z=ring?Math.sin(now/20)*0.25:0;
       // scrolling: the screen flickers as he swipes
       const sc=boy.phone.children[1]; if(sc) sc.material.color.setHex(ring?((now/120|0)%2?0xffd23f:0xff4b3e):((now/450|0)%2?0x5ad0ff:0x7ee3ff));
-      phoneDesk.visible=false;
+      phoneDesk.visible=false; (chemSet.userData.bubs||[]).forEach((b,i)=>{ const t=((now/900)+b.userData.k/3+i*0.13)%1; b.position.y=0.3+t*0.35; b.scale.setScalar(1-t*0.6); });
       g.mode=g.state==='look'?'look':(ring&&g.st<0.45?'turn':'away'); const lk=hmTurn(g,dt);
       tch4.g.position.set(1.1,0,ROOM_Z-2.0); tch4.g.rotation.y=Math.PI*lk; tch4.armR.rotation.set(lk<0.5?2.4:0.2,0,0); tch4.armL.rotation.set(0,0,0);
       camera.position.set(-0.4,portrait?2.9:2.6,ROOM_Z+(portrait?6.0:5.0)); camLook.set(0.1,portrait?0.9:1.2,ROOM_Z-0.6); } }
@@ -1509,7 +1525,7 @@ function mgResult(win,reward,msg){ if(MG.phase!=='play') return; MG.phase='done'
   if(win){ bank+=reward; store.set('rtb-bank',bank); updateBank(); sfx.mission(); if(MG.from==='over'&&MG.id==='lines'){ MG.bonus=0; $('linesBtn').hidden=true; } }
   $('mgHT').textContent=win?'YOU WIN!':'CAUGHT!'; $('mgHP').textContent=win?('You earned '+fmtMoney(reward)+'! Money saved: '+fmtMoney(bank)):msg; $('mgGo').textContent=(win&&MG.from==='over'&&MG.id==='lines')?'BACK':'PLAY AGAIN'; $('mgHelp').hidden=false; $('mgCtl').hidden=true; }
 const mgWin=r=>mgResult(true,r), mgLose=m=>mgResult(false,0,m);
-function mgClose(){ tch.g.visible=tch2.g.visible=tch3.g.visible=tch4.g.visible=false; return mgClose0.apply(this,arguments); }
+function mgClose(){ tch.g.visible=tch2.g.visible=tch3.g.visible=tch4.g.visible=false; chemSet.visible=false; $('zoomBox').hidden=true; return mgClose0.apply(this,arguments); }
 function mgClose0(){ boy.phone.visible=false; boy.phone.rotation.z=0; MG.on=false; cancelAnimationFrame(MG.raf); $('mg').hidden=true; $('sound').hidden=false; showSets(''); boardWrite('DETENTION',[boardLine,boardLine,boardLine,boardLine]);
   if(MG.from==='over'){ state='over'; detPose(); $('over').hidden=false; } else { state='menu'; resetPoses(); backToStreet(); boy.g.visible=hm.g.visible=true; hmZ=2.4; hmX=0; camTheta=Math.PI; $('mgMenu').hidden=false; } }
 $('mgGo').addEventListener('click',()=>{ if(MG.phase==='done'){ if($('mgGo').textContent==='BACK') return mgClose(); mgReset(); }
@@ -1743,7 +1759,16 @@ function frame(now){
     else { boy.tie.rotation.set(0,0,0); boy.fr.forEach(f=>f.rotation.set(0,0,0)); } }
   updateWeather(dt,now);
   renderer.render(scene,camera);
+  // hide game: zoomed-in view of the teacher in a box at the top left
+  const zb=$('zoomBox'), zon=state==='mini'&&MG.on&&MG.id==='hide';
+  if(zb.hidden===zon) zb.hidden=!zon;
+  if(zon){ const W=window.innerWidth,H=window.innerHeight, sz=Math.round(Math.min(W,H)*0.3), x=12, yTop=104;
+    zb.style.left=x+'px'; zb.style.top=yTop+'px'; zb.style.width=zb.style.height=sz+'px';
+    const tp=tch2.g.position; zoomCam.position.set(tp.x+0.1,tp.y+1.5,tp.z+2.4); zoomCam.lookAt(tp.x,tp.y+1.38,tp.z);
+    renderer.setScissorTest(true); renderer.setScissor(x,H-yTop-sz,sz,sz); renderer.setViewport(x,H-yTop-sz,sz,sz);
+    renderer.render(scene,zoomCam); renderer.setScissorTest(false); renderer.setViewport(0,0,W,H); }
 }
+const zoomCam=new THREE.PerspectiveCamera(17,1,0.1,60);
 fillScenery();
 requestAnimationFrame(frame);
 })();
