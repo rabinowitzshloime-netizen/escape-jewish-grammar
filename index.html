@@ -187,6 +187,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
   <button class="btn pulse" id="play" type="button">TAP TO RUN</button>
   <div class="row2"><button class="btn2" id="openLook" type="button">CHANGING ROOM</button><button class="btn2 shopb" id="openShop" type="button">SHOP</button></div>
   <button class="btn2 mgb" id="openMG" type="button">MINI GAMES</button>
+  <button id="resetBtn" type="button" style="margin-top:4px;background:none;border:0;color:#fff;font:800 12px Nunito,sans-serif;text-decoration:underline;cursor:pointer;opacity:.85">Reset game</button>
   <div class="how">Swipe left/right to change lanes, up to jump, down to slide.<br>Computer: arrow keys or WASD, F phone, G sell, P pause. Press Enter to run.</div>
   <div class="best">Best score: <span id="best">0</span> &nbsp;·&nbsp; Money saved: <span id="bank">0p</span></div>
 </div>
@@ -229,7 +230,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
       <button class="btn2 lines" type="button" data-mg="lines">Detention lines<small>Write your lines fast. Up to 30p.</small></button>
       <button class="btn2" type="button" data-mg="hide">Hide from the teacher<small>Run when he isn't looking. 40p.</small></button>
       <button class="btn2 shopb" type="button" data-mg="sweets">Sweets deal<small>Sell 3 bags without being seen. Up to £3.</small></button>
-      <button class="btn2 mgb" type="button" data-mg="phone">Phone hide<small>Hide your phone in class. Up to 70p.</small></button>
+      <button class="btn2 mgb" type="button" data-mg="phone">Phone hide<small>Hide your phone and answer the teacher. Up to 70p.</small></button>
     </div>
   </div>
   <button class="btn" id="mgMenuDone" type="button">BACK</button>
@@ -1275,6 +1276,8 @@ function setSoundBtns(){ document.querySelectorAll('.sndBtn').forEach(b=>b.textC
 document.querySelectorAll('.homeBtn').forEach(b=>b.addEventListener('click',goHome));
 document.querySelectorAll('.sndBtn').forEach(b=>b.addEventListener('click',()=>{ soundOn=!soundOn; store.set('rtb-sound2',soundOn); setSoundLabel(); ensureAudio(); setSoundBtns(); }));
 setSoundBtns(); updatePlayBtn();
+$('resetBtn').addEventListener('click',()=>{ const b=$('resetBtn'); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='Tap again to wipe ALL progress (money, levels, shop)'; setTimeout(()=>{ delete b.dataset.sure; b.textContent='Reset game'; },4000); return; }
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('rtb-')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); });
 $('sound').addEventListener('click',setSoundBtns);
 
 // ---------- MINI GAMES ----------
@@ -1375,26 +1378,32 @@ const GAMES={
           if(g.prog>0){ mx.fillStyle='#14213d'; mx.fillRect(x-14*s,y+4*s,28*s,5*s); mx.fillStyle='#7ee35c'; mx.fillRect(x-14*s,y+4*s,28*s*g.prog,5*s); rr(x-6*s,y-40*s,12*s,10*s,2*s); inkFill('#ff4b3e'); } } });
       if(g.pop&&g.pop.t>0) mgText(g.pop.txt,xs[g.pop.x],h*0.8-95*s-(1-g.pop.t)*30,6*mgU,'#7ee35c');
       if(g.mode==='turn') mgText('!',w*0.5,h*0.2,14*mgU,'#ff4b3e'); } },
-  phone:{ title:'Phone hide', help:'You are scrolling on your phone in class! When it RINGS, tap POCKET to shove it in your pocket before the Headmaster turns around. Don\'t tap when it isn\'t ringing. Do it 10 times.', time:60,
-    init(g){ g.n=0; g.lives=3; g.state='quiet'; g.st=1.2+Math.random()*1.5; g.win=1.5; mgBtn('POCKET!').addEventListener('pointerdown',e=>{e.preventDefault();this.tap(g);}); },
-    key(g,k){ if(k===' '||k==='enter') this.tap(g); },
+  phone:{ title:'Phone hide', help:'You are scrolling on your phone in Chemistry! When the teacher turns round and asks YOU a question, tap POCKET fast to hide your phone, then pick the right answer. The answers are on the board! Get 6 right.', time:70,
+    facts:[['H2O','Water'],['NaCl','Salt'],['CO2','Carbon dioxide'],['O2','Oxygen'],['Fe','Iron'],['Au','Gold']],
+    init(g){ g.n=0; g.lives=3; g.state='quiet'; g.st=2+Math.random()*1.5; g.pocketed=false; g.q=null; this.ctl(g,'pocket'); },
+    ctl(g,mode){ $('mgCtl').innerHTML='';
+      if(mode==='pocket') mgBtn('POCKET!').addEventListener('pointerdown',e=>{e.preventDefault();this.tap(g);});
+      else g.opts.forEach((o,i)=>{ const b=mgBtn((i+1)+'. '+o,'shopb'); b.style.fontSize='18px'; b.style.minWidth='0'; b.addEventListener('pointerdown',e=>{e.preventDefault();this.pick(g,i);}); }); },
+    key(g,k){ if(k===' '||k==='enter') this.tap(g); else if(g.state==='answer'&&'123'.includes(k)) this.pick(g,+k-1); },
+    ask(g){ const F=this.facts, f=F[Math.floor(Math.random()*F.length)]; g.q=f;
+      const wrong=F.filter(x=>x!==f).sort(()=>Math.random()-0.5).slice(0,2).map(x=>x[1]); g.opts=[f[1],...wrong].sort(()=>Math.random()-0.5);
+      g.state='ask'; g.askT=0; g.st=Math.max(0.9,1.8-g.n*0.12); tone(520,520,0.12,'triangle',0.08); },
     tap(g){ if(MG.phase!=='play') return;
-      if(g.state==='ring'){ g.state='hidden'; g.st=0.7; g.n++; tone(600,1200,0.12,'triangle',0.08); if(g.n>=10) mgWin(70); }
+      if(g.state==='ask'&&!g.pocketed){ g.pocketed=true; tone(600,1200,0.12,'triangle',0.08); g.state='answer'; g.st=6; this.ctl(g,'answer'); }
       else if(g.state==='quiet'){ g.lives--; g.flash=0.6; tone(160,80,0.3,'sawtooth',0.1); if(g.lives<=0) mgLose('You kept fumbling with your phone and he noticed!'); } },
-    update(g,dt){ g.st-=dt; if(g.flash>0) g.flash-=dt;
-      if(g.state==='ring'){ if(Math.random()<dt*14) tone(1300,1300,0.05,'square',0.035); if(g.st<=0){ g.state='look'; g.st=1.0; g.lives--; tone(200,90,0.35,'sawtooth',0.1); if(g.lives<=0) return mgLose('He saw your phone!'); } }
-      else if(g.st<=0){ if(g.state==='quiet'){ g.state='ring'; g.win=Math.max(0.6,1.5-g.n*0.09); g.st=g.win; } else { g.state='quiet'; g.st=0.8+Math.random()*2.2; } } },
-    end(g){ return g.n>0?mgWin(g.n*5):mgLose('Time up!'); },
-    info(g){ return 'Pocketed '+g.n+'/10 · '+'❤'.repeat(Math.max(0,g.lives)); },
-    draw(g,w,h){ mx.fillStyle='#f6e7a8'; mx.fillRect(0,0,w,h); mx.fillStyle='#5aa36b'; mx.fillRect(0,h*0.55,w,h*0.06);
-      rr(w*0.18,h*0.1,w*0.64,h*0.32,8); inkFill('#1e4d3a'); mx.font=`${4*mgU}px "Comic Sans MS",cursive`; mx.fillStyle='#eef'; mx.textAlign='left'; mx.fillText('Chumash: Parshas ...',w*0.22,h*0.2);
-      const look=g.state==='look'?1:(g.state==='ring'&&g.st<0.4?0.4:0);
-      drawHMc(w*0.5,h*0.55,mgU*0.75,look);
-      mx.fillStyle='#d99a5b'; mx.fillRect(w*0.05,h*0.7,w*0.9,h*0.06); mx.fillStyle='#9a6a3a'; mx.fillRect(w*0.05,h*0.76,w*0.9,h*0.24);
-      const ring=g.state==='ring', px=w*0.5+(ring?Math.sin(performance.now()/25)*mgU:0), py=h*0.66;
-      if(g.state!=='hidden'){ rr(px-6*mgU,py-11*mgU,12*mgU,20*mgU,2*mgU); inkFill('#14213d'); mx.fillStyle=ring?'#5ad0ff':'#30405a'; mx.fillRect(px-4.5*mgU,py-9*mgU,9*mgU,15*mgU); if(ring) mgText('RING!',px,py-14*mgU,6*mgU,'#ffd23f'); }
-      else mgText('Hidden!',w*0.5,h*0.66,6*mgU,'#7ee35c');
-      if(g.flash>0){ mx.fillStyle='rgba(255,60,60,.25)'; mx.fillRect(0,0,w,h); } } }
+    pick(g,i){ if(MG.phase!=='play'||g.state!=='answer') return;
+      if(g.opts[i]===g.q[1]){ g.n++; g.good=1; tone(660,1320,0.15,'square',0.07); if(g.n>=6) return mgWin(70); }
+      else { g.lives--; g.flash=0.6; g.bad=1; tone(160,80,0.3,'sawtooth',0.1); if(g.lives<=0) return mgLose('Wrong answer! It was on the board: '+g.q[0]+' = '+g.q[1]); }
+      g.state='hidden'; g.st=1.1; this.ctl(g,'pocket'); },
+    update(g,dt){ g.st-=dt; if(g.flash>0) g.flash-=dt; if(g.state==='ask') g.askT+=dt;
+      if(g.st>0) return;
+      if(g.state==='quiet') this.ask(g);
+      else if(g.state==='ask'){ g.lives--; g.flash=0.8; tone(200,90,0.35,'sawtooth',0.1); if(g.lives<=0) return mgLose('He saw your phone!'); g.pocketed=true; g.state='answer'; g.st=6; this.ctl(g,'answer'); }
+      else if(g.state==='answer'){ g.lives--; g.flash=0.6; tone(160,80,0.3,'sawtooth',0.1); if(g.lives<=0) return mgLose('Too slow! The answer was on the board.'); g.state='hidden'; g.st=1.1; this.ctl(g,'pocket'); }
+      else if(g.state==='hidden'){ g.state='quiet'; g.pocketed=false; g.good=g.bad=0; g.st=1.8+Math.random()*2.5; } },
+    end(g){ return g.n>0?mgWin(g.n*10):mgLose('Time up!'); },
+    info(g){ return 'Answered '+g.n+'/6 · '+'❤'.repeat(Math.max(0,g.lives)); },
+    draw(){} }
 };
 // ---------- MINI GAMES in 3D (same world as the run) ----------
 function detPose(){ resetPoses(); boy.g.visible=true; hm.g.visible=true;
@@ -1402,10 +1411,10 @@ function detPose(){ resetPoses(); boy.g.visible=true; hm.g.visible=true;
   boy.legL.rotation.x=boy.legR.rotation.x=Math.PI/2; boy.armL.rotation.x=boy.armR.rotation.x=1.25; boy.setSad(true);
   hm.g.rotation.y=Math.PI+0.35; hm.g.position.set(1.5,0,ROOM_Z-1.2); hm.armR.rotation.x=0.5; hm.armL.rotation.z=-2.3;
   boyShadow.visible=hmShadow.visible=false; }
-function boardWrite(title,lines,col){ const c=boardTex.image,x=c.getContext('2d'),w=c.width,h=c.height;x.fillStyle='#1f4d3a';x.fillRect(0,0,w,h);x.strokeStyle='#8b5a2b';x.lineWidth=18;x.strokeRect(0,0,w,h);
+function boardWrite(title,lines,col,fs){ const c=boardTex.image,x=c.getContext('2d'),w=c.width,h=c.height;x.fillStyle='#1f4d3a';x.fillRect(0,0,w,h);x.strokeStyle='#8b5a2b';x.lineWidth=18;x.strokeRect(0,0,w,h);
   x.fillStyle='rgba(255,255,255,.92)';x.textAlign='center';x.font='900 40px "Luckiest Guy", Arial Black, sans-serif';x.fillText(title,w/2,50);
-  x.font='19px "Comic Sans MS", "Chalkboard SE", cursive';x.textAlign='left';x.fillStyle=col||'rgba(255,255,255,.92)';
-  lines.forEach((l,i)=>x.fillText(l,26,82+i*22)); boardTex.needsUpdate=true; }
+  x.font=(fs||19)+'px "Comic Sans MS", "Chalkboard SE", cursive';x.textAlign='left';x.fillStyle=col||'rgba(255,255,255,.92)';
+  lines.forEach((l,i)=>x.fillText(l,26,84+i*(fs?fs+8:22))); boardTex.needsUpdate=true; }
 function hmBadge(g,w,h,y){ const m=g.mode, col=m==='look'?'#d63a1f':m==='turn'?'#e8a100':'#2c9c18', txt=m==='look'?'HEADMASTER: LOOKING!':m==='turn'?'HEADMASTER: TURNING...':'HEADMASTER: NOT LOOKING';
   const bw=mgU*64, bh=mgU*9.5, x=w/2-bw/2; rr(x,y,bw,bh,bh/2); mx.fillStyle=col; mx.fill(); ink(2);
   // little eye icon: open when looking, closed line when not
@@ -1582,9 +1591,9 @@ const SCENES={
       dangerRing.visible=true; dangerRing.position.set(g.hx,0.04,CORR_Z-0.2); dangerRing.material.opacity=g.near?0.75:0.4;
       camera.position.set(g.bx*0.5-0.8,portrait?3.4:2.7,CORR_Z+(portrait?8.5:6.4)); camLook.set(g.bx*0.3+0.5,portrait?0.9:1.3,CORR_Z-1.6); } },
   phone:{ enter(g){ resetPoses(); boy.g.visible=true; hm.g.visible=false; tch4.g.visible=true; boyShadow.visible=hmShadow.visible=false; g.lk=0;
-      boardWrite('CHEMISTRY',['H2O = water   NaCl = salt','2H2 + O2 -> 2H2O','Acids turn litmus RED','Test on Friday!']); chemSet.visible=true; },
+      boardWrite('CHEMISTRY',['H2O = Water     NaCl = Salt','CO2 = Carbon dioxide','O2 = Oxygen     Fe = Iron','Au = Gold'],null,25); chemSet.visible=true; },
     scene(g,dt,now){ resetPoses(); boy.g.rotation.y=0; boy.g.position.set(-0.9,-0.28,ROOM_Z+2.05); boy.legL.rotation.x=boy.legR.rotation.x=Math.PI/2;
-      const ring=g.state==='ring', away=g.state==='hidden';
+      const ring=g.state==='ask'&&!g.pocketed, away=!!g.pocketed;
       // pocket animation: arm comes down to the hip, phone disappears; then he takes it out again
       g.pk=(g.pk||0)+((away?1:0)-(g.pk||0))*Math.min(1,dt*12);
       boy.armR.rotation.x=1.15-g.pk*1.15+(ring?Math.sin(now/22)*0.05:0); boy.armR.rotation.z=-0.3*(1-g.pk);
@@ -1593,8 +1602,8 @@ const SCENES={
       // scrolling: the screen flickers as he swipes
       const sc=boy.phone.children[1]; if(sc) sc.material.color.setHex(ring?((now/120|0)%2?0xffd23f:0xff4b3e):((now/450|0)%2?0x5ad0ff:0x7ee3ff));
       phoneDesk.visible=false; (chemSet.userData.bubs||[]).forEach((b,i)=>{ const t=((now/900)+b.userData.k/3+i*0.13)%1; b.position.y=0.3+t*0.35; b.scale.setScalar(1-t*0.6); });
-      g.mode=g.state==='look'?'look':(ring&&g.st<0.45?'turn':'away'); const lk=hmTurn(g,dt);
-      tch4.g.position.set(1.1,0,ROOM_Z-2.0); tch4.g.rotation.y=Math.PI*lk; tch4.armR.rotation.set(lk<0.5?2.4:0.2,0,0); tch4.armL.rotation.set(0,0,0);
+      g.mode=g.state==='quiet'||g.state==='hidden'?'away':(g.state==='ask'&&g.askT<0.3?'turn':'look'); const lk=hmTurn(g,dt);
+      tch4.g.position.set(1.1,0,ROOM_Z-2.0); tch4.g.rotation.y=Math.PI*lk; tch4.armR.rotation.set(lk<0.5?2.4:(g.state==='answer'?1.4:0.2),0,0); tch4.armL.rotation.set(0,0,0);
       camera.position.set(-0.4,portrait?2.9:2.6,ROOM_Z+(portrait?6.0:5.0)); camLook.set(0.1,portrait?0.9:1.2,ROOM_Z-0.6); } }
 };
 // overlay drawings (on top of the 3D world)
@@ -1610,9 +1619,13 @@ GAMES.sweets.draw=function(g,w,h){ const k=kids[g.cur], p=toScreen(V3(k.g.positi
   if(g.pop&&g.pop.t>0){ const q=toScreen(V3(kids[g.pop.x].g.position.x,3.2,kids[g.pop.x].g.position.z)); mgText(g.pop.txt,q.x,q.y-(1-g.pop.t)*40,6*mgU,'#7ee35c'); }
   const s=toScreen(V3(g.hx,2.9,CORR_Z-0.2)); if(g.mode==='turn') mgText('!',s.x,s.y,12*mgU,'#ff4b3e'); if(g.near) mgText('TOO CLOSE!',s.x,s.y-6*mgU,4.5*mgU,'#ff4b3e'); };
 GAMES.phone.draw=function(g,w,h){ const wp=new THREE.Vector3(); boy.phone.getWorldPosition(wp);
-  if(g.state==='ring'){ const p=toScreen(wp.add(V3(0,0.35,0))); mgText('RING RING!',p.x,p.y,6*mgU,'#ffd23f'); }
-  else if(g.state==='quiet'){ const p=toScreen(wp.add(V3(0,0.3,0))); mgText('scrolling...',p.x,p.y,3.6*mgU,'#d6f5ff'); }
-  if(g.state==='hidden'){ mgText('In your pocket!',w/2,h*0.3,6*mgU,'#7ee35c'); }
+  const hd=toScreen(V3(1.1,2.55,ROOM_Z-2.0));
+  if(g.state==='quiet'){ const p=toScreen(wp.add(V3(0,0.3,0))); mgText('scrolling...',p.x,p.y,3.6*mgU,'#d6f5ff'); }
+  if((g.state==='ask'||g.state==='answer')&&g.q){ const t='You! What is '+g.q[0]+'?'; mx.font=`${5*mgU}px "Luckiest Guy",Impact,sans-serif`; const tw=mx.measureText(t).width+6*mgU;
+    const bx=Math.min(w-tw-4*mgU,hd.x+6*mgU), by=hd.y-4*mgU; rr(bx,by,tw,9*mgU,3*mgU); inkFill('#ff7b54'); mgText(t,bx+tw/2,by+6.5*mgU,5*mgU,'#ffffff');
+    if(g.state==='ask'&&!g.pocketed) mgText('POCKET YOUR PHONE!',w/2,h*0.62,6*mgU,'#ff4b3e');
+    if(g.state==='answer') mgText('The answer is on the board!',w/2,h*0.62,5*mgU,'#ffd23f'); }
+  if(g.state==='hidden') mgText(g.good?'Correct!':'Wrong!',w/2,h*0.62,7*mgU,g.good?'#7ee35c':'#ff4b3e');
   if(g.flash>0){ mx.fillStyle='rgba(255,60,60,.25)'; mx.fillRect(0,0,w,h); } };
 // board text for detention lines
 GAMES.lines._tap=GAMES.lines.tap; GAMES.lines.tap=function(g){ GAMES.lines._tap.call(this,g); g.wr=0.25;
