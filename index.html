@@ -27,7 +27,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
 #score{font-family:var(--chunky);font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
 .coinrow{display:flex;align-items:center;gap:6px;background:rgba(20,33,61,.55);border-radius:999px;padding:3px 12px 3px 4px;font-family:var(--chunky);font-size:24px;color:var(--gold)}
 .coinico{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a6,#ffcc1a 45%,#d48a00);border:2px solid #8a5200;box-sizing:border-box}
-#lvl{font-family:var(--chunky);font-size:18px;background:linear-gradient(#a78bfa,#6d28d9);border:3px solid #fff;border-radius:12px;padding:3px 10px;box-shadow:0 3px 0 rgba(0,0,0,.25);-webkit-text-stroke:3px #3b1580;text-shadow:none;margin-left:6px}
+#lvl{white-space:nowrap;font-family:var(--chunky);font-size:18px;background:linear-gradient(#a78bfa,#6d28d9);border:3px solid #fff;border-radius:12px;padding:3px 10px;box-shadow:0 3px 0 rgba(0,0,0,.25);-webkit-text-stroke:3px #3b1580;text-shadow:none;margin-left:6px}
 #homeCap{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:30;text-align:center;pointer-events:none}
 #homeCap b{display:block;font-family:var(--logo);font-size:clamp(36px,9vw,64px);color:#7ee35c;-webkit-text-stroke:5px #1d5a0e;paint-order:stroke fill;text-shadow:0 6px 0 rgba(0,0,0,.25);transform:rotate(-3deg)}
 #homeCap span{display:inline-block;margin-top:6px;font-family:var(--chunky);font-size:clamp(16px,4.5vw,24px);color:#fff;background:#14213d;border:3px solid #fff;border-radius:12px;padding:4px 14px}
@@ -243,6 +243,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
   <div class="card" id="mgHelp" hidden><div class="big" id="mgHT"></div><p id="mgHP"></p><button class="btn" id="mgGo" type="button">START</button></div>
 </div>
 
+<div class="dock" id="revive" hidden>
+  <div style="font-family:var(--logo);font-size:52px;text-align:center;color:#ff4b3e;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)">CAUGHT!</div>
+  <div class="card" style="text-align:center"><h3 style="justify-content:center">Do you want to revive?</h3>
+    <p id="revTxt" style="margin:4px 0 8px;font-weight:800">Pay to escape and keep running!</p>
+    <div style="height:12px;border-radius:6px;background:rgba(0,0,0,.15);overflow:hidden"><div id="revBar" style="height:100%;width:100%;background:linear-gradient(90deg,#ffd23f,#ff7b54)"></div></div></div>
+  <button class="btn" id="revYes" type="button">REVIVE</button>
+  <div class="row2"><button class="btn2" id="revNo" type="button" style="flex:1">NO THANKS</button></div>
+</div>
 <div class="dock" id="pause" hidden>
   <div id="pauseTitle" style="font-family:var(--logo);font-size:56px;text-align:center;color:var(--gold);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)">PAUSED</div>
   <div class="card"><h3>Missions <span id="pMult">Score x1</span></h3><ul class="mlist" id="pList"></ul></div>
@@ -1186,6 +1194,7 @@ function startGame(){ { const kh=$('keyHelp'); if(kh){ kh.hidden=false; kh.class
   if(boosts.double>0){ boosts.double--; P.dbl=true; used.push('DOUBLE MONEY'); }
   $('phoneBtn').hidden=false; boy.phone.visible=false; P.nosh=boosts.sweets?2:0; P.cans=0; P.sold=false; $('sellBtn').hidden=false; updateSellBtn(); drawBoard('I will not run away from school.'); $('overMsg').textContent='The Headmaster carried you to detention.';
   level=bestLevel; $('lvl').textContent='LVL '+level; $('lvlBanner').hidden=true; setTimeout(()=>{ if(state==='play') levelUp(true); },400);
+  REV.n=0; REV.on=false; $('revive').hidden=true;
   dist=0; coinCount=0; speed=15; chase=3.2; caughtT=0; paused=false; hmZ=4; hmX=0;
   stats={coins:0,jumps:0,slides:0,meters:0,score:0,rug:0,lanes:0,hurdles:0,ducks:0,buses:0,rainrun:0,phones:0,sold:0};
   if(state==='over'){ camTheta=Math.PI; }
@@ -1218,10 +1227,25 @@ function sellNosh(){ if(state!=='play'||paused||!((P.nosh||0)+(P.cans||0))) retu
   setTimeout(()=>{ if(state==='play') toast('HEY! NO SELLING!',1200); },1300); }
 $('sellBtn').addEventListener('click',e=>{e.stopPropagation();sellNosh();});
 $('sellBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+const REV={on:false,n:0,skip:false,timer:null};
+function revPrice(){ return 200*Math.pow(2,REV.n); }
+function offerRevive(){ REV.on=true; paused=true; const price=revPrice(), can=bank+coinCount>=price;
+  $('revYes').textContent=can?'REVIVE ('+fmtMoney(price)+')':'NOT ENOUGH MONEY'; $('revYes').disabled=!can; $('revYes').style.opacity=can?1:0.5;
+  $('revTxt').textContent='Costs '+fmtMoney(price)+'. You have '+fmtMoney(bank+coinCount)+'.';
+  ['magnet','phoneBtn','sellBtn'].forEach(k=>$(k).hidden=true); $('revive').hidden=false; sfx.bump();
+  const bar=$('revBar'); bar.style.transition='none'; bar.style.width='100%'; void bar.offsetWidth; bar.style.transition='width 6s linear'; bar.style.width='0%';
+  clearTimeout(REV.timer); REV.timer=setTimeout(declineRevive,6000); }
+function closeRevive(){ REV.on=false; clearTimeout(REV.timer); $('revive').hidden=true; paused=false; last=performance.now(); }
+function acceptRevive(){ if(!REV.on) return; const price=revPrice(); if(bank+coinCount<price) return;
+  const fromRun=Math.min(coinCount,price); coinCount-=fromRun; bank-=price-fromRun; store.set('rtb-bank',bank); updateBank(); REV.n++;
+  closeRevive(); P.inv=2.5; chase=0; shake=0.3; sfx.mission(); toast('REVIVED!',1400); $('phoneBtn').hidden=false; $('sellBtn').hidden=false;
+  obstacles.forEach(o=>{ if(o.m.position.z>-8&&o.m.position.z-o.len/2<2) o.m.visible=false; }); }
+function declineRevive(){ if(!REV.on) return; closeRevive(); REV.skip=true; caught(); REV.skip=false; }
 function caught(){
   if($('keyHelp')) $('keyHelp').hidden=true;
   if(state==='play'&&boosts.chance>0){ boosts.chance--; saveBoosts(); P.inv=2.5; chase=0; shake=0.3; sfx.mission(); toast('SECOND CHANCE! ('+boosts.chance+' left)',1600);
     obstacles.forEach(o=>{ if(o.m.position.z>-8&&o.m.position.z-o.len/2<2) o.m.visible=false; }); return; }
+  if(state==='play'&&!REV.skip){ offerRevive(); return; }
   BUY.t=-1; buyer.g.visible=false; handBag.visible=false;
   state='caught'; caughtT=0; sfx.fall(); toast('OOF!',900);
   obstacles.forEach(o=>{ if(o.m.position.z-o.len/2<1.5) o.m.visible=false; }); coins.forEach(c=>{ if(c.m.position.z<1.5) c.m.visible=false; });
@@ -1276,6 +1300,7 @@ function setSoundBtns(){ document.querySelectorAll('.sndBtn').forEach(b=>b.textC
 document.querySelectorAll('.homeBtn').forEach(b=>b.addEventListener('click',goHome));
 document.querySelectorAll('.sndBtn').forEach(b=>b.addEventListener('click',()=>{ soundOn=!soundOn; store.set('rtb-sound2',soundOn); setSoundLabel(); ensureAudio(); setSoundBtns(); }));
 setSoundBtns(); updatePlayBtn();
+$('revYes').addEventListener('click',acceptRevive); $('revNo').addEventListener('click',declineRevive);
 $('resetBtn').addEventListener('click',()=>{ const b=$('resetBtn'); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='Tap again to wipe ALL progress (money, levels, shop)'; setTimeout(()=>{ delete b.dataset.sure; b.textContent='Reset game'; },4000); return; }
   try{ Object.keys(localStorage).filter(k=>k.startsWith('rtb-')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); });
 $('sound').addEventListener('click',setSoundBtns);
@@ -1668,7 +1693,8 @@ function act(dir){
   else if(dir==='down'){ if(P.y>0.001){P.vy=-24;P.slideQ=true;} else duck(); }
 }
 window.addEventListener('keydown',e=>{
-  const k=e.key.toLowerCase(); if(state==='home'){ if(HOME.t>1.2){ e.preventDefault(); endHome(); } return; }
+  const k=e.key.toLowerCase(); if(REV.on){ e.preventDefault(); if(k==='enter'||k===' '||k==='y') acceptRevive(); else if(k==='escape'||k==='n') declineRevive(); return; }
+  if(state==='home'){ if(HOME.t>1.2){ e.preventDefault(); endHome(); } return; }
   const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',' ':'up',arrowdown:'down',s:'down'};
   if(map[k]){e.preventDefault(); if(state==='play') act(map[k]);}
   if((k==='enter'||k===' ')&&(state==='menu'||state==='over')){e.preventDefault();backToStreet();startGame();}
