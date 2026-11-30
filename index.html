@@ -1336,7 +1336,6 @@ function setSoundBtns(){ document.querySelectorAll('.sndBtn').forEach(b=>b.textC
 document.querySelectorAll('.homeBtn').forEach(b=>b.addEventListener('click',goHome));
 document.querySelectorAll('.sndBtn').forEach(b=>b.addEventListener('click',()=>{ soundOn=!soundOn; store.set('rtb-sound2',soundOn); setSoundLabel(); ensureAudio(); setSoundBtns(); }));
 setSoundBtns(); updatePlayBtn();
-// test cheat: press 9, or tap the score 5 times fast -> jump to 99,850 points
 // phone or computer: picked automatically the first time, and the player can switch it on the home screen
 function setDevice(pc){ document.body.classList.toggle('pc',pc); $('devPC').classList.toggle('on',pc); $('devPhone').classList.toggle('on',!pc); try{localStorage.setItem('rtb-dev',pc?'pc':'phone');}catch(e){} }
 { let d=null; try{d=localStorage.getItem('rtb-dev');}catch(e){} setDevice(d?d==='pc':matchMedia('(hover:hover) and (pointer:fine)').matches);
