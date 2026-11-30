@@ -1520,15 +1520,16 @@ chemSet.position.set(2.3,0,ROOM_Z-1.7); chemSet.rotation.y=-0.3; chemSet.visible
 const HOME_Z=3000, homeSet=new THREE.Group(); homeSet.position.z=HOME_Z; homeSet.visible=false; scene.add(homeSet);
 const homeBag=new THREE.Group(); let homeDoor=null, homeTV=null;
 { const H=homeSet, add=(m,x,y,z)=>{m.position.set(x,y,z);H.add(m);return m;}, bx=(c,w,h,d,o)=>{const m=new THREE.Mesh(BOX,lam(c,o));m.scale.set(w,h,d);return m;};
-  const paper=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#fde8c8';x.fillRect(0,0,w,h);x.fillStyle='#f6d7a7';for(let i=0;i<w;i+=32)x.fillRect(i,0,14,h);x.fillStyle='rgba(200,120,80,.25)';for(let i=16;i<w;i+=32)for(let y=16;y<h;y+=40){x.beginPath();x.arc(i+7,y,3,0,7);x.fill();}},true);
-  paper.repeat.set(6,3);
-  const wood=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#c98b55';x.fillRect(0,0,w,h);for(let i=0;i<8;i++){x.fillStyle=i%2?'#c28250':'#cf9360';x.fillRect(0,i*32,w,31);x.fillStyle='rgba(90,50,20,.35)';x.fillRect(0,i*32+31,w,1);x.fillRect((i*97)%w,i*32,1,32);}},true);
-  wood.repeat.set(4,4);
-  add(new THREE.Mesh(new THREE.PlaneGeometry(9,8),lam(0xffffff,{map:wood})),0,0,0).rotation.x=-Math.PI/2;           // wooden floor
-  add(new THREE.Mesh(BOX,lam(0xffffff,{map:paper})),0,2,-3.1).scale.set(9,4,0.2);                                 // back wall
-  [-3.6,3.6].forEach(x=>add(new THREE.Mesh(BOX,lam(0xffffff,{map:paper})),x,2,0).scale.set(0.2,4,8));              // side walls
-  add(bx(0xfffaf0,9,0.1,8),0,4,0);                                                                                 // ceiling
-  add(bx(0xffffff,9,0.18,0.06),0,0.09,-2.98); add(bx(0xffffff,0.06,0.18,8),-3.47,0.09,0); add(bx(0xffffff,0.06,0.18,8),3.47,0.09,0); // skirting
+  // same look as the rest of the game: flat toon colours, chunky planks, a coloured band along the bottom of the walls
+  const wood=canvasTex(256,256,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#c98b52':'#b87a44';x.fillRect(0,i*32,w,32);x.fillStyle='rgba(0,0,0,.15)';x.fillRect(0,i*32+30,w,2);}},true);
+  wood.repeat.set(3,3);
+  const nol=m=>{m.userData.noOutline=true;return m;};
+  nol(add(new THREE.Mesh(new THREE.PlaneGeometry(9,8),flat(0xffffff,{map:wood})),0,0,0)).rotation.x=-Math.PI/2;      // floor
+  const wallM=lam(0xffd9a8), bandM=lam(0x3b9ec9);
+  nol(add(new THREE.Mesh(new THREE.PlaneGeometry(9,4),wallM),0,2,-3)); nol(add(new THREE.Mesh(new THREE.PlaneGeometry(9,1.0),bandM),0,0.5,-2.99));
+  [-1,1].forEach(sd=>{ const w=nol(add(new THREE.Mesh(new THREE.PlaneGeometry(8,4),wallM),sd*3.55,2,0)); w.rotation.y=-sd*Math.PI/2;
+    const l=nol(add(new THREE.Mesh(new THREE.PlaneGeometry(8,1.0),bandM),sd*3.54,0.5,0)); l.rotation.y=-sd*Math.PI/2; });
+  nol(add(bx(0xfff4d6,9,0.1,8),0,4,0));                                                                            // ceiling
   const lampShade=add(new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.4,0.3,16,1,true),lam(0xfff3b0,{side:THREE.DoubleSide})),0.6,3.75,-1.3); add(bx(0x333333,0.02,0.4,0.02),0.6,3.95,-1.3);
   // window with curtains and a garden outside
   add(bx(0xbfe6ff,1.8,1.3,0.04),-0.9,2.25,-2.98); add(bx(0x7ec850,1.8,0.45,0.03),-0.9,1.82,-2.97); add(bx(0x5aa83a,0.5,0.5,0.03),-0.5,2.1,-2.965);
@@ -1542,7 +1543,7 @@ const homeBag=new THREE.Group(); let homeDoor=null, homeTV=null;
     const kn=new THREE.Mesh(new THREE.SphereGeometry(0.04,10,8),lam(0xd4af37)); kn.position.set(0.06,1.05,0.95); homeDoor.add(kn); }
   add(bx(0xd4af37,0.05,0.2,0.05),-3.42,1.55,0.08).rotation.x=0.3;                                                   // mezuzah
   add(bx(0x2a6f4e,1.2,0.02,0.9),-2.8,0.01,-0.6);                                                                  // door mat
-  add(bx(0x5a3a20,0.06,0.06,1.0),-3.46,1.9,1.0); [[0.7,0x24325a],[1.0,0x1d4ed8],[1.3,0x16161a]].forEach(([z,c])=>add(bx(c,0.12,0.5,0.25),-3.38,1.62,z)); // coat hooks + coats
+  add(bx(0x5a3a20,0.06,0.06,1.0),-3.46,1.9,1.0); [[0.5,0xff4b3e],[0.8,0x22c55e],[1.1,0xffd23f]].forEach(([z,c])=>add(bx(c,0.12,0.5,0.25),-3.38,1.62,z)); // coat hooks + coats
   add(bx(0x8b5a2b,0.4,0.3,1.0),-3.3,0.15,1.2); [[0.85,0x16161a],[1.1,0xf3f4f6],[1.4,0xef4444]].forEach(([z,c])=>add(bx(c,0.22,0.1,0.12),-3.25,0.35,z)); // shoe rack
   // couch
   const cz=-2.2; add(bx(0x3b6fd6,2.6,0.45,0.95),1.0,0.225,cz); add(bx(0x2f5bb5,2.6,0.8,0.25),1.0,0.8,cz-0.4);
@@ -1560,15 +1561,15 @@ const homeBag=new THREE.Group(); let homeDoor=null, homeTV=null;
   add(bx(0x6b4423,0.4,2.2,1.4),3.35,1.1,0.6); for(let r=0;r<4;r++) for(let k=0;k<7;k++) add(bx([0x7a1f1f,0x14213d,0x1f4d3a,0x5a3a20,0x8a6d1f][(r*3+k)%5],0.25,0.38,0.14),3.22,0.35+r*0.5,0.12+k*0.16);
   add(bx(0x6b4423,1.0,0.7,0.05),1.0,2.35,-2.98); add(bx(0x7ec8e3,0.85,0.55,0.06),1.0,2.35,-2.95); add(bx(0xffd23f,0.3,0.3,0.07),1.0,2.3,-2.93);
   add(bx(0x6b4423,0.6,0.8,0.05),2.4,2.4,-2.98); add(bx(0xf3e3c3,0.5,0.7,0.06),2.4,2.4,-2.95);
-  homeTV=add(bx(0x111111,0.08,0.9,1.5),3.47,1.7,-1.4); add(bx(0x2a3d66,0.09,0.8,1.4),3.44,1.7,-1.4);
+  homeTV=add(bx(0x2b2f3a,0.1,0.95,1.55),3.47,1.8,-1.6); add(bx(0x5ad0ff,0.11,0.8,1.38),3.45,1.8,-1.6);
   const sign=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#fff8e7';x.fillRect(0,0,w,h);x.strokeStyle='#8b5a2b';x.lineWidth=10;x.strokeRect(0,0,w,h);x.fillStyle='#c0392b';x.font='bold 60px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText('Home Sweet Home',w/2,h/2);});
   add(new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.4),lam(0xffffff,{map:sign})),-2.4,3.0,-2.99);
   // his school bag, dropped by the door
   const b1=new THREE.Mesh(BOX,boy.mats.pack); b1.scale.set(0.42,0.5,0.22); b1.position.y=0.25; homeBag.add(b1);
   const b2=new THREE.Mesh(BOX,boy.mats.pocket||boy.mats.pack); b2.scale.set(0.3,0.2,0.06); b2.position.set(0,0.18,0.13); homeBag.add(b2);
   homeBag.position.set(-2.95,0,0.15); homeBag.rotation.y=0.4; homeBag.visible=false; H.add(homeBag);
-  addOutlines(H,1.03); }
-const HOME={t:0,done:0};
+  addOutlines(H,1.06); }
+const HOME={t:0,done:0}; boy.tie.userData.y0=boy.tie.position.y;
 let packMeshes=null;
 function boyPack(v){ if(!packMeshes){ const own=[]; boy.g.traverse(m=>{ if(m.isMesh&&(m.material===boy.mats.pack||m.material===boy.mats.pocket)) own.push(m); });
     packMeshes=own.slice(); boy.g.traverse(m=>{ if(m.isMesh&&m.material===outlineMat&&own.some(o=>o.geometry===m.geometry&&o.parent===m.parent&&o.position.equals(m.position))) packMeshes.push(m); }); }
@@ -1576,11 +1577,11 @@ function boyPack(v){ if(!packMeshes){ const own=[]; boy.g.traverse(m=>{ if(m.isM
 function startHome(){ state='home'; HOME.t=0; HOME.done=level; HOME.sighed=0; HOME.slam=0; homeSet.visible=true; homeBag.visible=false; boyPack(true);
   resetPoses(); hm.g.visible=false; boyShadow.visible=hmShadow.visible=false; P.phone=0; boy.phone.visible=false; BUY.t=-1; buyer.g.visible=false; handBag.visible=false;
   $('hud').hidden=true; ['phoneBtn','sellBtn','magnet'].forEach(k=>$(k).hidden=true); if($('keyHelp')) $('keyHelp').hidden=true; $('homeBig').textContent='LEVEL '+level+' DONE!'; $('homeSub').textContent='Home at last...'; $('homeCap').hidden=false; sfx.mission(); }
-function endHome(){ if(state!=='home') return; boy.phone.visible=false; boy.g.quaternion.identity(); homeSet.visible=false; homeBag.visible=false; boyPack(true); $('homeCap').hidden=true;
+function endHome(){ if(state!=='home') return; boy.phone.visible=false; boy.tie.position.y=boy.tie.userData.y0; boy.legL.rotation.z=0; boy.g.quaternion.identity(); homeSet.visible=false; homeBag.visible=false; boyPack(true); $('homeCap').hidden=true;
   bank+=coinCount; store.set('rtb-bank',bank); updateBank(); const s=score(); if(s>best){best=s;store.set('rtb-best',best);$('best').textContent=best;}
   if(level+1>bestLevel){ bestLevel=level+1; try{localStorage.setItem('rtb-lvl',bestLevel);}catch(e){} }
   goHome(); updatePlayBtn(); toast('LEVEL '+bestLevel+' UNLOCKED!',1800); }
-const _hq0=new THREE.Quaternion(), _hq1=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0,0,1),V3(-1,0,0),V3(0,-1,0)));
+const _hq0=new THREE.Quaternion(), _hq1=new THREE.Quaternion().setFromAxisAngle(V3(0,0,1),0.22).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0,0,-1),V3(1,0,0),V3(0,-1,0)))); // head on the right armrest
 function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(); hm.g.visible=false; boy.phone.visible=false;
   const walk=(a,b,t0,t1)=>{ const k=clamp01((T-t0)/(t1-t0)); return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,k]; };
   // the door: open when he comes in, he shuts it behind him
@@ -1594,11 +1595,15 @@ function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(
     g.rotation.y=T<4.3?-Math.PI/2:-Math.PI/2-Math.PI/2*ease(clamp01((T-4.3)/0.3)); if(T<4.3) animRun(boy,T*9,0.45); }
   else { // flops down and lies on the couch, scrolling on his phone
     const k=ease(clamp01((T-4.6)/0.7)); _hq0.setFromEuler(new THREE.Euler(0,-Math.PI,0)); g.quaternion.copy(_hq0).slerp(_hq1,k);
-    g.position.set(1.1+1.05*k,0.62*k,Z-1.15-1.0*k);
-    boy.legL.rotation.x=0.5*k; boy.legR.rotation.x=0.1*k;
-    if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=1.5*r; boy.armR.rotation.z=-0.25*r; boy.armL.rotation.x=0.4*r; boy.phone.visible=true;
+    g.position.set(1.1-1.0*k,0.6*k,Z-1.15-1.0*k);
+    // properly chilled: one knee up, one arm behind his head, tie pulled loose, gently breathing
+    const br=Math.sin(now/700)*0.02*k; g.position.y+=br;
+    boy.legL.rotation.x=0.9*k; boy.legR.rotation.x=0.15*k; boy.legL.rotation.z=0.2*k;
+    boy.armL.rotation.x=-2.7*k; boy.armL.rotation.z=0.7*k;
+    boy.tie.rotation.set(0.3*k,0,1.1*k); boy.tie.position.y=boy.tie.userData.y0-0.05*k;
+    if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=1.6*r; boy.armR.rotation.z=0.35*r; boy.phone.visible=true;
       const sc=boy.phone.children[1]; if(sc) sc.material.color.setHex((now/450|0)%2?0x5ad0ff:0x7ee3ff);
-      if(!HOME.sighed){ HOME.sighed=1; $('homeSub').textContent='Ahh... scrolling time'; } } }
+      if(!HOME.sighed){ HOME.sighed=1; $('homeSub').textContent='Ahh... so chilled'; } } }
   if(T>9.5) endHome(); }
 const classChair=new THREE.Group(); { const wood=lam(0xd99a5b), metal=lam(0x6b7280);
   const seat=new THREE.Mesh(BOX,wood); seat.scale.set(0.62,0.07,0.56); seat.position.y=0.48; classChair.add(seat);
@@ -1940,7 +1945,7 @@ function frame(now){
     if(moving){ const air=P.y>0.01?1:0;
       boy.tie.rotation.set(0.15*Math.sin(fl*1.7), -0.85+0.3*Math.sin(fl*1.3), 1.35+0.35*Math.sin(fl)+air*0.25);
       boy.fr.forEach((f,i)=>{ f.rotation.x=-(0.85+0.35*Math.sin(fl+i*1.7)+air*0.6); f.rotation.z=(i%2?1:-1)*(0.25+0.2*Math.sin(fl*1.4+i)); }); }
-    else { boy.tie.rotation.set(0,0,0); boy.fr.forEach(f=>f.rotation.set(0,0,0)); } }
+    else if(state!=='home'){ boy.tie.rotation.set(0,0,0); boy.fr.forEach(f=>f.rotation.set(0,0,0)); } }
   updateWeather(dt,now);
   renderer.render(scene,camera);
   // the mini-game teachers only ever show inside their own mini game
