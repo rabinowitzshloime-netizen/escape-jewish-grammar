@@ -950,7 +950,7 @@ snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
 const flakeTex=canvasTex(32,32,(x)=>{const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.6,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);});
 const snowMat=new THREE.PointsMaterial({size:0.22,map:flakeTex,transparent:true,opacity:0,depthWrite:false,color:0xffffff});
 const snow=new THREE.Points(snowGeo,snowMat); snow.frustumCulled=false; snow.visible=false; scene.add(snow);
-const nightSpot=new THREE.SpotLight(0xfff2c8,0,40,0.62,0.45,1); nightSpot.visible=false; scene.add(nightSpot); scene.add(nightSpot.target);
+const nightSpot=new THREE.SpotLight(0xfff2c8,0,60,0.62,0.45,1); nightSpot.visible=false; scene.add(nightSpot); scene.add(nightSpot.target);
 const boyLight=new THREE.PointLight(0xffe8b8,0,7,1.2); boyLight.visible=false; scene.add(boyLight); // keeps the boy (and the Headmaster right behind him) lit at night
 function updateWeather(dt,now){
   if(state==='play'){ W.timer+=dt; if(W.timer>=30){ W.timer=0; setWeather((W.idx+1)%WEATHERS.length); } }
@@ -962,9 +962,9 @@ function updateWeather(dt,now){
   // night: the street goes dark and foggy so things only appear close up, and a spotlight follows the boy to light what's ahead
   const nf=indoor?0:W.cur.night;
   hemi.intensity=(W.cur.hemi+(W.flash>0?1.2*W.flash:0))*(1-0.86*nf); sun.intensity=W.cur.sun*(1-0.92*nf);
-  scene.fog.near=60-54*nf; scene.fog.far=135-109*nf;
+  scene.fog.near=60-44*nf; scene.fog.far=135-85*nf;
   nightSpot.intensity=2.2*nf; nightSpot.visible=boyLight.visible=nf>0.01; boyLight.intensity=1.6*nf;
-  if(nightSpot.visible){ const bp=boy.g.position; nightSpot.position.set(bp.x,6.5,bp.z+4); nightSpot.target.position.set(bp.x,0,bp.z-16); boyLight.position.set(bp.x,3.2,bp.z+1.8); }
+  if(nightSpot.visible){ const bp=boy.g.position; nightSpot.position.set(bp.x,6.5,bp.z+4); nightSpot.target.position.set(bp.x,0,bp.z-24); boyLight.position.set(bp.x,3.2,bp.z+1.8); }
   rain.visible=!indoor&&W.cur.rain>0.01; snow.visible=!indoor&&W.cur.snow>0.01;
   rainMat.opacity=0.6*W.cur.rain; snowMat.opacity=0.95*W.cur.snow;
   const drift=speed*dt;
@@ -1320,6 +1320,8 @@ document.querySelectorAll('.homeBtn').forEach(b=>b.addEventListener('click',goHo
 document.querySelectorAll('.sndBtn').forEach(b=>b.addEventListener('click',()=>{ soundOn=!soundOn; store.set('rtb-sound2',soundOn); setSoundLabel(); ensureAudio(); setSoundBtns(); }));
 setSoundBtns(); updatePlayBtn();
 // test cheat: press 9, or tap the score 5 times fast -> jump to 99,850 points
+function cheatNight(){ if(state!=='play'||paused) return; W.timer=0; setWeather(5,false,true); toast('CHEAT: NIGHT TIME!',1200); }
+{ let taps=0, tt=0; $('lvl').style.pointerEvents='auto'; $('lvl').addEventListener('pointerdown',e=>{ e.stopPropagation(); const n=performance.now(); taps=n-tt<600?taps+1:1; tt=n; if(taps>=5){ taps=0; cheatNight(); } }); }
 function cheatScore(){ if(state!=='play'||paused) return; dist=Math.max(dist,(99850-coinCount)/mult()); toast('CHEAT: 99,850!',1200); }
 { let taps=0, tt=0; $('score').style.pointerEvents='auto'; $('score').addEventListener('pointerdown',e=>{ e.stopPropagation(); const n=performance.now(); taps=n-tt<600?taps+1:1; tt=n; if(taps>=5){ taps=0; cheatScore(); } }); }
 $('revYes').addEventListener('click',acceptRevive); $('revNo').addEventListener('click',declineRevive);
@@ -1766,6 +1768,7 @@ function act(dir){
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(); if(REV.on){ e.preventDefault(); if(k==='enter'||k===' '||k==='y') acceptRevive(); else if(k==='escape'||k==='n') declineRevive(); return; }
   if(k==='9'&&state==='play'){ cheatScore(); return; }
+  if(k==='8'&&state==='play'){ cheatNight(); return; }
   if(state==='home'){ if(HOME.t>1.2){ e.preventDefault(); endHome(); } return; }
   const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',' ':'up',arrowdown:'down',s:'down'};
   if(map[k]){e.preventDefault(); if(state==='play') act(map[k]);}
