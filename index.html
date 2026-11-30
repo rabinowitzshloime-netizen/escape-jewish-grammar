@@ -2013,7 +2013,7 @@ function frame(now){
   if(state!=='mini'||!MG.on){ for(const t of [tch,tch2,tch3,tch4]) if(t.g.visible) t.g.visible=false; if(chemSet.visible) chemSet.visible=false; }
   else { tch.g.visible=MG.id==='sweets'; tch2.g.visible=MG.id==='hide'; tch3.g.visible=MG.id==='lines'; tch4.g.visible=MG.id==='phone'; }
   // hide game: zoomed-in view of the teacher in a box at the top left
-  { const kh=$('keyHelp'), kv=state!=='play'; if(kh&&kh.hidden!==kv) kh.hidden=kv; } // key guide shows the whole time you're running
+  { const kh=$('keyHelp'), kv=state!=='play'||REV.on||paused; if(kh&&kh.hidden!==kv) kh.hidden=kv; } // key guide shows the whole time you're running
   const zb=$('zoomBox'), zon=state==='mini'&&MG.on&&MG.id==='hide';
   if(zb.hidden===zon) zb.hidden=!zon;
   if(zon){ const W=window.innerWidth,H=window.innerHeight, sz=Math.round(Math.min(W,H)*0.3), x=12, yTop=104;
