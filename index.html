@@ -708,7 +708,8 @@ function makeTeacher3(){
 // phone game teacher: very short hair, full ginger-brown beard, navy suit, open collar, blue lanyard
 function makeTeacher4(){
   const o={skin:0xf0bfa0,hair:0x8a5a3a,beard:0x9c5c32,beardLen:1.0,shirt:0xffffff,collar:0xffffff,pants:0x1f2433,jacket:0x1f2433,shoe:0x111111,tie:0x1f2433,hairStyle:'man',bulk:1.5,leg:0.9,eye:0x5a8a7a,noKip:true,noTie:true,bald:true,sideStubble:true};
-  const p=makePerson(o); teacherExtras(p,o); p.g.scale.set(1.08,1.1,1.08); p.g.visible=false;
+  const p=makePerson(o); teacherExtras(p,o); p.head.scale.x*=1.14; p.head.scale.z*=1.06; p.head.scale.y*=0.95; // rounder head (user asked)
+  p.g.scale.set(1.08,1.1,1.08); p.g.visible=false;
   return {g:p.g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR};
 }
 const boy=makeBoy(), hm=makeHeadmaster(), tch=makeTeacher(), tch2=makeTeacher2(), tch3=makeTeacher3(), tch4=makeTeacher4();
