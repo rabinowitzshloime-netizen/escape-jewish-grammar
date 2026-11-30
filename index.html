@@ -683,6 +683,17 @@ function makeTeacher2(){
 function teacherExtras(p,o){
   p.head.traverse(m=>{ if(!m.isMesh) return; if(o.bald&&m.material===p.mats.hair) m.visible=false; if(o.noKip&&m.material===p.mats.kip) m.visible=false; });
   if(o.noTie) p.tie.visible=false;
+  if(o.sideStubble){ // bald on top, little dots of short hair round the sides and back
+    const sg=new THREE.SphereGeometry(0.157,40,24), sa=sg.attributes.position;
+    for(let k=0;k<sa.count;k++){let x=sa.getX(k),y=sa.getY(k),z=sa.getZ(k); if(y<0){const t=-y/0.155; x*=1-0.3*t*t; z*=1-0.12*t; if(z<0) z*=1+0.08*t; y*=1.15;} else y*=1.08; sa.setXYZ(k,x*0.93*1.012,y,z*1.012);}
+    sg.computeVertexNormals();
+    const hc='#'+(o.hair||0x8a5a3a).toString(16).padStart(6,'0');
+    const tex=canvasTex(512,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle=hc;
+      for(let i=0;i<5200;i++){ const u=Math.random(), v=0.33+Math.random()*0.27; // a band from just above the ears to the neck
+        const d=Math.abs(u-0.75); if(d<0.2) continue; // nothing on the face
+        if(v>0.52&&d<0.27) continue; // hairline goes back above the temples
+        x.globalAlpha=0.55+Math.random()*0.45; x.beginPath(); x.arc(u*w,(1-v)*h,0.9+Math.random()*0.8,0,7); x.fill(); } });
+    const sm=pbr(0xffffff,{map:tex,transparent:true,alphaTest:0.3,side:THREE.DoubleSide}); p.head.add(new THREE.Mesh(sg,sm)); }
   if(o.baldTop){ const cap=new THREE.Mesh(new THREE.SphereGeometry(0.1745,32,12,0,Math.PI*2,0,0.95),p.mats.skin); cap.rotation.x=0.12; p.head.add(cap); }
   if(o.lanyard){ const lm=pbr(0x3b8fe0,{roughness:0.7}), lg=new THREE.Group(); lg.position.copy(p.tie.position); p.g.add(lg);
     [-1,1].forEach(sd=>{const b=new THREE.Mesh(BOX,lm); b.scale.set(0.02,0.34,0.008); b.position.set(sd*0.05,-0.12,-0.004); b.rotation.z=sd*0.22; lg.add(b);});
@@ -696,7 +707,7 @@ function makeTeacher3(){
 }
 // phone game teacher: very short hair, full ginger-brown beard, navy suit, open collar, blue lanyard
 function makeTeacher4(){
-  const o={skin:0xf0bfa0,hair:0x8a5a3a,beard:0x9c5c32,beardLen:1.0,shirt:0xffffff,collar:0xffffff,pants:0x1f2433,jacket:0x1f2433,shoe:0x111111,tie:0x1f2433,hairStyle:'man',bulk:1.5,leg:0.9,eye:0x5a8a7a,noKip:true,noTie:true,baldTop:true};
+  const o={skin:0xf0bfa0,hair:0x8a5a3a,beard:0x9c5c32,beardLen:1.0,shirt:0xffffff,collar:0xffffff,pants:0x1f2433,jacket:0x1f2433,shoe:0x111111,tie:0x1f2433,hairStyle:'man',bulk:1.5,leg:0.9,eye:0x5a8a7a,noKip:true,noTie:true,bald:true,sideStubble:true};
   const p=makePerson(o); teacherExtras(p,o); p.g.scale.set(1.08,1.1,1.08); p.g.visible=false;
   return {g:p.g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR};
 }
