@@ -85,7 +85,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
 @media (hover:hover) and (pointer:fine){
   .kb{display:block}
   #sellBtn .kb,#phoneBtn .kb{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:8px;background:#fff;color:#222;font:900 14px/26px Nunito,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3)}
-  #keyHelp{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(10,20,50,.72);color:#fff;border-radius:14px;padding:8px 14px;font:800 13px Nunito,sans-serif;white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:5}
+  #keyHelp{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(10,20,50,.72);color:#fff;border-radius:14px;padding:8px 14px;font:800 14px Nunito,sans-serif;white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:5;border:2px solid rgba(255,255,255,.35)}
   #keyHelp kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:0 2px;border-radius:6px;background:#fff;color:#222;font:900 13px Arial,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)}
   #keyHelp.fade{opacity:0}
 }
@@ -1215,7 +1215,7 @@ function resetPoses(){
   boy.g.rotation.set(0,0,0); hm.g.rotation.set(0,0,0);
   [boy,hm].forEach(c=>{c.legL.rotation.set(0,0,0);c.legR.rotation.set(0,0,0);c.armL.rotation.set(0,0,0);c.armR.rotation.set(0,0,0);});
 }
-function startGame(){ { const kh=$('keyHelp'); if(kh){ kh.hidden=false; kh.classList.remove('fade'); clearTimeout(kh._t); kh._t=setTimeout(()=>kh.classList.add('fade'),7000); } }
+function startGame(){ { const kh=$('keyHelp'); if(kh){ kh.hidden=false; kh.classList.remove('fade'); clearTimeout(kh._t); /* stays on screen the whole run on computers */ } }
   ensureAudio(); clearWorld(); resetPoses();
   Object.assign(P,{lane:1,prevLane:1,x:0,y:0,vy:0,slide:0,slideQ:false,inv:0,stumble:0,magnet:0,phone:0,charge:1});
   PHONE_TIME=6+1.5*boosts.phone; P.dbl=false; const used=[];
@@ -2001,6 +2001,7 @@ function frame(now){
   if(state!=='mini'||!MG.on){ for(const t of [tch,tch2,tch3,tch4]) if(t.g.visible) t.g.visible=false; if(chemSet.visible) chemSet.visible=false; }
   else { tch.g.visible=MG.id==='sweets'; tch2.g.visible=MG.id==='hide'; tch3.g.visible=MG.id==='lines'; tch4.g.visible=MG.id==='phone'; }
   // hide game: zoomed-in view of the teacher in a box at the top left
+  { const kh=$('keyHelp'), kv=state!=='play'; if(kh&&kh.hidden!==kv) kh.hidden=kv; } // key guide shows the whole time you're running
   const zb=$('zoomBox'), zon=state==='mini'&&MG.on&&MG.id==='hide';
   if(zb.hidden===zon) zb.hidden=!zon;
   if(zon){ const W=window.innerWidth,H=window.innerHeight, sz=Math.round(Math.min(W,H)*0.3), x=12, yTop=104;
