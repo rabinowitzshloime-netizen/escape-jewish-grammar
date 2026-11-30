@@ -612,17 +612,18 @@ function makePerson(o){
     const bl=o.beardLen||0.62, bg=new THREE.SphereGeometry(0.155,48,36), ba=bg.attributes.position, bu=bg.attributes.uv;
     for(let k=0;k<ba.count;k++){ let x=ba.getX(k),y=ba.getY(k),z=ba.getZ(k); const v=bu.getY(k), fr=Math.max(0,-z/0.155);
       if(y<0){const t=-y/0.155; x*=1-0.3*t*t; z*=1-0.12*t; if(z<0) z*=1+0.08*t; y*=1.15;} else y*=1.08;
-      x*=0.93*1.07; z*=1.07; y*=1.02;
+      const bf=o.beardTrim?1.045:1.07; x*=0.93*bf; z*=bf; y*=1.02;
       if(v<0.3){ const e=(0.3-v)/0.3; y-=(0.012+bl*0.05)*e*(0.4+0.6*fr); z-=(0.004+bl*0.02)*e*fr; }
       ba.setXYZ(k,x,y,z); }
     bg.computeVertexNormals();
     const shape=canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h); x.fillStyle='#fff'; x.beginPath();
-      const top=d=>0.405+0.03*Math.min(1,d*2)+0.16*Math.max(0,d-0.45)/0.55; // mustache under the nose, cheek line, sideburns up to the ears
+      const top=o.beardTrim?(d=>d<0.3?0.402:0.402+0.0*d+0.15*Math.pow(Math.max(0,d-0.3)/0.7,1.6)):(d=>0.405+0.03*Math.min(1,d*2)+0.16*Math.max(0,d-0.45)/0.55); // trimmed: crisp, low cheek line // mustache under the nose, cheek line, sideburns up to the ears
       x.moveTo(0.515*w,h); for(let u=0.515;u<=0.9851;u+=0.01){ const d=Math.abs(u-0.75)/0.22; x.lineTo(u*w,(1-top(d))*h); } x.lineTo(0.985*w,h); x.closePath(); x.fill();
       x.fillStyle='#000'; x.beginPath(); x.ellipse(0.75*w,(1-0.346)*h,0.034*w,0.016*h,0,0,7); x.fill(); });
     const bm2=bm.clone(); bm2.alphaMap=shape; bm2.alphaTest=0.5; bm2.side=THREE.DoubleSide;
     const bd=new THREE.Mesh(bg,bm2); head.add(bd);
-    mouth.position.z=-0.15; }
+    mouth.position.z=-0.15;
+    if(o.teeth){ const tg=new THREE.Mesh(new THREE.CircleGeometry(0.026,16,Math.PI,Math.PI),pbr(0xffffff)); tg.scale.set(1,0.55,1); tg.position.set(0,-0.081,-0.158); tg.rotation.y=Math.PI; head.add(tg); } }
   if(o.glasses){const gm=pbr(o.glassC||0x222228,{roughness:0.35,metalness:0.3}), lens=new THREE.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:0.25,roughness:0.05});
     [-1,1].forEach(s=>{const fr=new THREE.Group();fr.position.set(s*0.052,0.015,-0.165);head.add(fr);
       [[0,0.024,0.062,0.007],[0,-0.024,0.062,0.007],[-0.031,0,0.007,0.055],[0.031,0,0.007,0.055]].forEach(([x,y,w,h])=>{const b=new THREE.Mesh(BOX,gm);b.scale.set(w,h,0.007);b.position.set(x,y,0);fr.add(b);});
@@ -675,7 +676,7 @@ function makeTeacher(){
 }
 // the teacher in "Hide from the teacher": dark hair, big black kippah, short dark beard, thin glasses, navy suit, grey tie
 function makeTeacher2(){
-  const p=makePerson({skin:0xf0c4a2,hair:0x3a2618,beard:0x2e2018,beardLen:0.82,shirt:0xffffff,collar:0xffffff,pants:0x1c2440,jacket:0x1c2440,shoe:0x111111,tie:0x8a94a3,tieDots:true,glasses:true,glassC:0xb8bcc4,hairStyle:'man',bulk:1.35,leg:0.7,kipR:0.13,eye:0x5a6a50});
+  const p=makePerson({skin:0xf0c4a2,hair:0x2a1c14,beard:0x221610,beardLen:0.5,beardTrim:true,teeth:true,shirt:0xffffff,collar:0xffffff,pants:0x1c2440,jacket:0x1c2440,shoe:0x111111,tie:0x8a94a3,tieDots:true,glasses:true,glassC:0xb8bcc4,hairStyle:'man',bulk:1.35,leg:0.7,kipR:0.168,eye:0x5a6a50});
   p.g.scale.set(1.04,0.94,1.04); // short (user asked) p.g.visible=false;
   return {g:p.g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR};
 }
