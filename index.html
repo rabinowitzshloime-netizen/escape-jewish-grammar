@@ -686,6 +686,8 @@ function makePerson(o){
   const mY=mouth.position.y;
   const setSad=on=>{ mouth.rotation.z=on?0:Math.PI; mouth.position.y=on?mY-0.012:mY;
     brows.forEach(b=>{ b.rotation.z=on?-b.userData.side*0.4:-b.userData.side*0.12; }); tear.visible=on; tear.position.set(-0.06,-0.02,-0.135); };
+  // angry face: frown and cross eyebrows pulled down in the middle
+  if(o.angry){ mouth.rotation.z=0; mouth.position.y=mY-0.012; mouth.scale.set(1.1,0.6,1); brows.forEach(b=>{ b.rotation.z=b.userData.side*0.5; b.position.y-=0.006; b.scale.y*=1.5; }); }
   return {g,legL,legR,armL,armR,head,tie:tiePivot,setSad,tear,mats:{hair,skin,pack,pocket:pocketM,shoe,kip:kipM}};
 }
 function makeBoy(o){ o=o||{};
@@ -704,7 +706,7 @@ function makeBoy(o){ o=o||{};
 }
 function makeHeadmaster(){
   // likeness of the user's photo: strawberry-ginger short hair, short close-trimmed light ginger beard, thin dark glasses, wide round face, big smile
-  const p=makePerson({skin:0xf2c4a4,hair:0xc27a4a,beard:0xc98a5c,beardLen:0.45,beardTrim:true,beardLow:true,beardFleck:true,teeth:true,shirt:0xffffff,collar:0xffffff,pants:0x1e2433,jacket:0x1e2433,shoe:0x111111,tie:0x1c2a4a,tieDots:true,glasses:true,glassThin:true,glassC:0x2a2a30,hairStyle:'man',bulk:1.5,leg:0.72,kipR:0.11,eye:0x4a6a7b});
+  const p=makePerson({skin:0xf2c4a4,hair:0xc27a4a,beard:0xc98a5c,beardLen:0.45,beardTrim:true,beardLow:true,beardFleck:true,angry:true,shirt:0xffffff,collar:0xffffff,pants:0x1e2433,jacket:0x1e2433,shoe:0x111111,tie:0x1c2a4a,tieDots:true,glasses:true,glassThin:true,glassC:0x2a2a30,hairStyle:'man',bulk:1.5,leg:0.72,kipR:0.11,eye:0x4a6a7b});
   p.head.scale.x*=1.08; p.head.scale.z*=1.03;
   p.g.scale.set(1.12,1.08,1.12); // short and stubby
   return {g:p.g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR};
