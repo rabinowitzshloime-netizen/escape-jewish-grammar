@@ -1023,9 +1023,14 @@ const canTex=canvasTex(128,64,(x,w,h)=>{x.fillStyle='#e11d48';x.fillRect(0,0,w,h
 const canMat=lam(0xffffff,{map:canTex}), canGeo=new THREE.CylinderGeometry(0.22,0.22,0.6,18), canTopGeo=new THREE.CylinderGeometry(0.2,0.22,0.06,18), silver=lam(0xd1d5db);
 function addCan(x,z){const g=new THREE.Group();const b=new THREE.Mesh(canGeo,canMat);g.add(b);const t=new THREE.Mesh(canTopGeo,silver);t.position.y=0.33;g.add(t);const bt=t.clone();bt.position.y=-0.33;g.add(bt);
   addOutlines(g,1.07);g.rotation.z=0.25;g.position.set(x,1.0,z);scene.add(g);coins.push({m:g,can:true});}
-function addNosh(x,z){const g=new THREE.Group();const b=new THREE.Mesh(noshGeo,noshMat);b.scale.set(1,1.15,0.75);g.add(b);
-  const t=new THREE.Mesh(twistGeo,lam(0xff4b3e));t.position.y=0.48;t.rotation.x=Math.PI;g.add(t);const t2=t.clone();t2.rotation.x=0;t2.position.y=0.62;g.add(t2);
-  addOutlines(g,1.06);g.position.set(x,1.0,z);scene.add(g);coins.push({m:g,nosh:true});}
+// a sweet: a big shiny wrapped candy with pink-and-white swirl stripes and twisty yellow wrapper ends
+const sweetTex=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.fillStyle='#ff3d8b';for(let i=-4;i<12;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32+16,0);x.lineTo(i*32+16+64,h);x.lineTo(i*32+64,h);x.fill();}
+  x.fillStyle='rgba(255,255,255,.55)';x.fillRect(0,18,w,10);});
+const sweetMat=lam(0xffffff,{map:sweetTex}), sweetGeo=new THREE.SphereGeometry(0.3,20,14), wrapGeo=new THREE.ConeGeometry(0.2,0.26,10), wrapMat=lam(0xffd23f), wrapMat2=lam(0xffb020);
+function addNosh(x,z){const g=new THREE.Group();const b=new THREE.Mesh(sweetGeo,sweetMat);b.scale.set(1.25,0.95,0.95);b.rotation.x=0.4;g.add(b);
+  [-1,1].forEach(sd=>{const c=new THREE.Mesh(wrapGeo,wrapMat);c.rotation.z=sd*Math.PI/2;c.position.x=sd*0.46;g.add(c);
+    const r=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.025,6,12),wrapMat2);r.rotation.y=Math.PI/2;r.position.x=sd*0.35;g.add(r);});
+  addOutlines(g,1.06);g.rotation.z=0.2;g.position.set(x,1.0,z);scene.add(g);coins.push({m:g,nosh:true});}
 function addRug(x,z){const m=new THREE.Mesh(rugGeo,rugMat);m.position.set(x,1.0,z);scene.add(m);coins.push({m,rug:true});}
 
 function spawnRow(z){
