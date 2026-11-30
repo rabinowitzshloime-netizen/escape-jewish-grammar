@@ -290,8 +290,12 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x9db4c8,0.7); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff4dc,0.75); sun.position.set(6,12,7); scene.add(sun);
 const MAXANI=renderer.capabilities.getMaxAnisotropy();
 
+// every sign's words always fit inside its board: text that would run past the edge gets squeezed to fit
+function fitText(x,w){ const room=(px)=>{ const al=x.textAlign; return Math.max(10,(al==='center'?2*Math.min(px,w-px):al==='right'||al==='end'?px:w-px)-44); };
+  const f=x.fillText.bind(x), st=x.strokeText.bind(x);
+  x.fillText=(t,a,b,m)=>f(t,a,b,Math.min(m||1e9,room(a))); x.strokeText=(t,a,b,m)=>st(t,a,b,Math.min(m||1e9,room(a))); }
 function canvasTex(w,h,draw,repeat){
-  const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); draw(x,w,h);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); fitText(x,w); draw(x,w,h);
   const t=new THREE.CanvasTexture(c); t.anisotropy=MAXANI;
   if(repeat){ t.wrapS=t.wrapT=THREE.RepeatWrapping; }
   return t;
@@ -424,7 +428,7 @@ const bankTex=canvasTex(512,256,(x,w,h)=>{x.fillStyle='#1f8a4c';x.fillRect(0,0,w
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='900 34px Arial Black, Arial, sans-serif';x.fillText('THIS WAY TO',w/2-30,52);
   x.beginPath();x.moveTo(w/2+120,40);x.lineTo(w/2+160,40);x.lineTo(w/2+160,26);x.lineTo(w/2+192,52);x.lineTo(w/2+160,78);x.lineTo(w/2+160,64);x.lineTo(w/2+120,64);x.closePath();x.fill();
   x.fillStyle='#ffd23f';x.font='900 44px Arial Black, Arial, sans-serif';x.fillText('BANK OF',w/2,120);
-  let fs=44;x.font=`900 ${fs}px Arial Black, Arial, sans-serif`;while(x.measureText('HEADTEACHER AWARD').width>w-50){fs--;x.font=`900 ${fs}px Arial Black, Arial, sans-serif`;}x.fillText('HEADTEACHER AWARD',w/2,180);});
+  let fs=44;x.font=`900 ${fs}px Arial Black, Arial, sans-serif`;while(x.measureText('HEADTEACHER AWARD').width>w-80){fs--;x.font=`900 ${fs}px Arial Black, Arial, sans-serif`;}x.fillText('HEADTEACHER AWARD',w/2,180);});
 const bankSignMat=flat(0xffffff,{map:bankTex});
 const BUSY='#d7262e';
 const busBackTex=(num,dest)=>canvasTex(256,512,(x,w,h)=>{x.fillStyle=BUSY;x.fillRect(0,0,w,h);
