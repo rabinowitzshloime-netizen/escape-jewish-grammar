@@ -1624,7 +1624,7 @@ function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(
     boy.legL.rotation.x=0.32*k; boy.legR.rotation.x=0.32*k; boy.legL.rotation.z=0.06*k;
     boy.armL.rotation.x=0.5*k; boy.armL.rotation.z=-0.5*k;
     boy.tie.rotation.set(0.3*k,0,1.1*k); boy.tie.position.y=boy.tie.userData.y0-0.05*k;
-    if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=1.6*r; boy.armR.rotation.z=0.35*r; boy.phone.visible=true;
+    if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=2.3*r; boy.armR.rotation.z=0.45*r; // phone held up over his face, like you do lying down boy.phone.visible=true;
       const sc=boy.phone.children[1]; if(sc) sc.material.color.setHex((now/450|0)%2?0x5ad0ff:0x7ee3ff);
       if(!HOME.sighed){ HOME.sighed=1; $('homeSub').textContent='Ahh... so chilled'; } } }
   if(T>9.5) endHome(); }
