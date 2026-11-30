@@ -1598,12 +1598,12 @@ function boyPack(v){ if(!packMeshes){ const own=[]; boy.g.traverse(m=>{ if(m.isM
 function startHome(){ snapStreet(-30); state='home'; HOME.t=0; HOME.done=level; HOME.sighed=0; HOME.slam=0; homeSet.visible=true; homeBag.visible=false; boyPack(true);
   resetPoses(); hm.g.visible=false; boyShadow.visible=hmShadow.visible=false; P.phone=0; boy.phone.visible=false; BUY.t=-1; buyer.g.visible=false; handBag.visible=false;
   $('hud').hidden=true; ['phoneBtn','sellBtn','magnet'].forEach(k=>$(k).hidden=true); if($('keyHelp')) $('keyHelp').hidden=true; $('homeBig').textContent='LEVEL '+level+' DONE!'; $('homeSub').textContent='Home at last...'; $('homeCap').hidden=false; sfx.mission(); }
-function endHome(){ if(state!=='home') return; boy.phone.visible=false; boy.armR.scale.y=1; boy.phone.scale.y=1; boy.tie.position.y=boy.tie.userData.y0; boy.legL.rotation.z=0; boy.g.quaternion.identity(); homeSet.visible=false; homeBag.visible=false; boyPack(true); $('homeCap').hidden=true;
+function endHome(){ if(state!=='home') return; boy.phone.visible=false; boy.armR.scale.y=1; boy.phone.scale.set(1,1,1); boy.phone.rotation.x=-1.2; boy.tie.position.y=boy.tie.userData.y0; boy.legL.rotation.z=0; boy.g.quaternion.identity(); homeSet.visible=false; homeBag.visible=false; boyPack(true); $('homeCap').hidden=true;
   bank+=coinCount; store.set('rtb-bank',bank); updateBank(); const s=score(); if(s>best){best=s;store.set('rtb-best',best);$('best').textContent=best;}
   if(level+1>bestLevel){ bestLevel=level+1; try{localStorage.setItem('rtb-lvl',bestLevel);}catch(e){} }
   goHome(); updatePlayBtn(); toast('LEVEL '+bestLevel+' UNLOCKED!',1800); }
 const _hq0=new THREE.Quaternion(), _hq1=new THREE.Quaternion().setFromAxisAngle(V3(0,0,1),0.3).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0,0,-1),V3(1,0,0),V3(0,-1,0)))); // head on the right armrest
-function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(); boy.armR.scale.y=1; boy.phone.scale.y=1; hm.g.visible=false; boy.phone.visible=false;
+function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(); boy.armR.scale.y=1; boy.phone.scale.set(1,1,1); boy.phone.rotation.x=-1.2; hm.g.visible=false; boy.phone.visible=false;
   const walk=(a,b,t0,t1)=>{ const k=clamp01((T-t0)/(t1-t0)); return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,k]; };
   // the door: open when he comes in, he shuts it behind him
   homeDoor.rotation.y=T<1.3?1.25:1.25*(1-ease(clamp01((T-1.3)/0.45)));
@@ -1622,7 +1622,7 @@ function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(
     boy.legL.rotation.x=0.32*k; boy.legR.rotation.x=0.32*k; boy.legL.rotation.z=0.06*k;
     boy.armL.rotation.x=0.5*k; boy.armL.rotation.z=-0.5*k;
     boy.tie.rotation.set(0.3*k,0,1.1*k); boy.tie.position.y=boy.tie.userData.y0-0.05*k;
-    if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=1.3*r; boy.armR.rotation.z=-0.3*r; boy.armR.scale.y=1-0.45*r; boy.phone.scale.y=1/boy.armR.scale.y; // elbow bent, phone held close over his chest boy.phone.visible=true;
+    if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=1.3*r; boy.armR.rotation.z=-0.3*r; boy.armR.scale.y=1-0.45*r; boy.phone.scale.set(1.6,1.6/boy.armR.scale.y,1.6); boy.phone.rotation.x=1.0; boy.phone.visible=true; // elbow bent, big phone held close over his chest
       const sc=boy.phone.children[1]; if(sc) sc.material.color.setHex((now/450|0)%2?0x5ad0ff:0x7ee3ff);
       if(!HOME.sighed){ HOME.sighed=1; $('homeSub').textContent='Ahh... so chilled'; } } }
   if(T>9.5) endHome(); }
