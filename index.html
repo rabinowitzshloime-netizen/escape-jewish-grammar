@@ -82,13 +82,16 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
 @keyframes pulse{50%{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.btn.pulse{animation:none}}
 .kb{display:none}
-@media (hover:hover) and (pointer:fine){
-  .kb{display:block}
-  #sellBtn .kb,#phoneBtn .kb{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:8px;background:#fff;color:#222;font:900 14px/26px Nunito,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3)}
-  #keyHelp{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(10,20,50,.72);color:#fff;border-radius:14px;padding:8px 14px;font:800 14px Nunito,sans-serif;white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:5;border:2px solid rgba(255,255,255,.35)}
-  #keyHelp kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:0 2px;border-radius:6px;background:#fff;color:#222;font:900 13px Arial,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)}
-  #keyHelp.fade{opacity:0}
-}
+/* computer mode (chosen on the home screen): show key badges and the key guide */
+body.pc .kb{display:block}
+body.pc #sellBtn .kb,body.pc #phoneBtn .kb{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:8px;background:#fff;color:#222;font:900 14px/26px Nunito,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+body.pc #keyHelp{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(10,20,50,.72);color:#fff;border-radius:14px;padding:8px 14px;font:800 14px Nunito,sans-serif;white-space:nowrap;transition:opacity .6s;pointer-events:none;z-index:5;border:2px solid rgba(255,255,255,.35)}
+body.pc #keyHelp kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:0 2px;border-radius:6px;background:#fff;color:#222;font:900 13px Arial,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+body.pc #keyHelp.fade{opacity:0}
+body.pc .howPhone,body:not(.pc) .howPC{display:none}
+.devRow{display:flex;gap:6px;justify-content:center;align-items:center;font:900 12.5px Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.devRow button{border:2px solid #fff;border-radius:999px;padding:4px 12px;font:900 13px Nunito,sans-serif;background:rgba(255,255,255,.2);color:#fff;cursor:pointer}
+.devRow button.on{background:#fff;color:#1d4ed8;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 .how{font-weight:800;font-size:12.5px;text-align:center;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);line-height:1.4}
 .best{font-family:var(--chunky);font-size:16px;text-align:center;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #overTitle{font-family:var(--logo);font-size:clamp(48px,14vw,76px);color:var(--red);text-align:center;line-height:1;transform:rotate(-3deg);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
@@ -191,7 +194,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
   <div class="row2"><button class="btn2" id="openLook" type="button">CHANGING ROOM</button><button class="btn2 shopb" id="openShop" type="button">SHOP</button></div>
   <button class="btn2 mgb" id="openMG" type="button">MINI GAMES</button>
   <button id="resetBtn" type="button" style="margin-top:4px;background:none;border:0;color:#fff;font:800 12px Nunito,sans-serif;text-decoration:underline;cursor:pointer;opacity:.85">Reset game</button>
-  <div class="how">Swipe left/right to change lanes, up to jump, down to slide.<br>Computer: arrow keys or WASD, F phone, G sell, P pause. Press Enter to run.</div>
+  <div class="devRow">Playing on: <button type="button" id="devPhone">📱 Phone</button><button type="button" id="devPC">💻 Computer</button></div>
+  <div class="how"><span class="howPhone">Swipe left/right to change lanes, up to jump, down to slide.</span><span class="howPC">Arrow keys or WASD to move, jump and slide. F phone, G sell, P pause. Press Enter to run.</span></div>
   <div class="best">Best score: <span id="best">0</span> &nbsp;·&nbsp; Money saved: <span id="bank">0p</span></div>
 </div>
 
@@ -1029,6 +1033,8 @@ function addCan(x,z){const g=new THREE.Group();const b=new THREE.Mesh(canGeo,can
 const sweetTex=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.fillStyle='#ff3d8b';for(let i=-4;i<12;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32+16,0);x.lineTo(i*32+16+64,h);x.lineTo(i*32+64,h);x.fill();}
   x.fillStyle='rgba(255,255,255,.55)';x.fillRect(0,18,w,10);});
 const sweetMat=lam(0xffffff,{map:sweetTex}), sweetGeo=new THREE.SphereGeometry(0.3,20,14), wrapGeo=new THREE.ConeGeometry(0.2,0.26,10), wrapMat=lam(0xffd23f), wrapMat2=lam(0xffb020);
+{ handBag.clear(); const hb=new THREE.Mesh(sweetGeo,sweetMat); hb.scale.set(0.62,0.48,0.48); handBag.add(hb); // the sweet he hands over: a small copy of the new wrapped sweet
+  [-1,1].forEach(sd=>{ const c=new THREE.Mesh(wrapGeo,wrapMat); c.scale.setScalar(0.5); c.rotation.z=sd*Math.PI/2; c.position.x=sd*0.23; handBag.add(c); }); addOutlines(handBag,1.06); }
 function addNosh(x,z){const g=new THREE.Group();const b=new THREE.Mesh(sweetGeo,sweetMat);b.scale.set(1.25,0.95,0.95);b.rotation.x=0.4;g.add(b);
   [-1,1].forEach(sd=>{const c=new THREE.Mesh(wrapGeo,wrapMat);c.rotation.z=sd*Math.PI/2;c.position.x=sd*0.46;g.add(c);
     const r=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.025,6,12),wrapMat2);r.rotation.y=Math.PI/2;r.position.x=sd*0.35;g.add(r);});
@@ -1331,6 +1337,10 @@ document.querySelectorAll('.homeBtn').forEach(b=>b.addEventListener('click',goHo
 document.querySelectorAll('.sndBtn').forEach(b=>b.addEventListener('click',()=>{ soundOn=!soundOn; store.set('rtb-sound2',soundOn); setSoundLabel(); ensureAudio(); setSoundBtns(); }));
 setSoundBtns(); updatePlayBtn();
 // test cheat: press 9, or tap the score 5 times fast -> jump to 99,850 points
+// phone or computer: picked automatically the first time, and the player can switch it on the home screen
+function setDevice(pc){ document.body.classList.toggle('pc',pc); $('devPC').classList.toggle('on',pc); $('devPhone').classList.toggle('on',!pc); try{localStorage.setItem('rtb-dev',pc?'pc':'phone');}catch(e){} }
+{ let d=null; try{d=localStorage.getItem('rtb-dev');}catch(e){} setDevice(d?d==='pc':matchMedia('(hover:hover) and (pointer:fine)').matches);
+  $('devPhone').addEventListener('click',e=>{e.stopPropagation();setDevice(false);}); $('devPC').addEventListener('click',e=>{e.stopPropagation();setDevice(true);}); }
 function cheatNight(){ if(state!=='play'||paused) return; W.timer=0; setWeather(5,false,true); toast('CHEAT: NIGHT TIME!',1200); }
 { let taps=0, tt=0; $('lvl').style.pointerEvents='auto'; $('lvl').addEventListener('pointerdown',e=>{ e.stopPropagation(); const n=performance.now(); taps=n-tt<600?taps+1:1; tt=n; if(taps>=5){ taps=0; cheatNight(); } }); }
 function cheatScore(){ if(state!=='play'||paused) return; dist=Math.max(dist,(99850-coinCount)/mult()); toast('CHEAT: 99,850!',1200); }
@@ -1981,7 +1991,7 @@ function frame(now){
     animRun(buyer,phase*1.05,1.0);
     // bag goes from the boy's hand to the buyer's hand
     const give=clamp01((t-0.6)/0.5), from=new THREE.Vector3(P.x+sd*0.35,1.0,-0.35), to=new THREE.Vector3(bx-sd*0.35,0.95,bz-0.3);
-    handBag.position.copy(from.lerp(to,give)); handBag.children[0].material=noshMat; handBag.visible=t<1.4;
+    handBag.position.copy(from.lerp(to,give)); handBag.visible=t<1.4;
     if(t>0.5&&t<1.4){ boy.armL.rotation.x=boy.armR.rotation.x=0; if(sd>0) boy.armR.rotation.set(0.9,0,0.9); else boy.armL.rotation.set(0.9,0,-0.9);
       if(sd>0) buyer.armL.rotation.set(0.9,0,-0.9); else buyer.armR.rotation.set(0.9,0,0.9); }
     else { boy.armL.rotation.z=0; buyer.armL.rotation.z=buyer.armR.rotation.z=0; }
