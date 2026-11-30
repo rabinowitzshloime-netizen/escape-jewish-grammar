@@ -1572,8 +1572,10 @@ const homeBag=new THREE.Group(); let homeDoor=null, homeTV=null;
   const sign=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#fff8e7';x.fillRect(0,0,w,h);x.strokeStyle='#8b5a2b';x.lineWidth=10;x.strokeRect(0,0,w,h);x.fillStyle='#c0392b';x.font='bold 60px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText('Home Sweet Home',w/2,h/2);});
   add(new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.4),lam(0xffffff,{map:sign})),2.3,2.45,-2.95); // on the wall beside the picture, clear of the window
   // his school bag, dropped by the door
-  const b1=new THREE.Mesh(BOX,boy.mats.pack); b1.scale.set(0.42,0.5,0.22); b1.position.y=0.25; homeBag.add(b1);
-  const b2=new THREE.Mesh(BOX,boy.mats.pocket||boy.mats.pack); b2.scale.set(0.3,0.2,0.06); b2.position.set(0,0.18,0.13); homeBag.add(b2);
+  // same shape and colours as the backpack he wears (rounded body + front pocket + carry handle)
+  const b1=new THREE.Mesh(capsule(0.16,0.2,18),boy.mats.pack); b1.scale.set(1.25,1,0.6); b1.position.y=0.27; homeBag.add(b1);
+  const b2=new THREE.Mesh(new THREE.SphereGeometry(0.11,14,10),boy.mats.pocket||boy.mats.pack); b2.scale.set(1.2,0.75,0.45); b2.position.set(0,0.15,0.09); homeBag.add(b2);
+  const b3=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.015,8,16,Math.PI),boy.mats.pack); b3.position.y=0.52; homeBag.add(b3);
   homeBag.position.set(-2.95,0,0.15); homeBag.rotation.y=0.4; homeBag.visible=false; H.add(homeBag);
   addOutlines(H,1.06); }
 const HOME={t:0,done:0}; boy.tie.userData.y0=boy.tie.position.y;
@@ -1603,9 +1605,9 @@ function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(
   else { // flops down and lies on the couch, scrolling on his phone
     const k=ease(clamp01((T-4.6)/0.7)); _hq0.setFromEuler(new THREE.Euler(0,-Math.PI,0)); g.quaternion.copy(_hq0).slerp(_hq1,k);
     g.position.set(1.1-0.35*k,0.41*k,Z-1.15-1.0*k);
-    // properly chilled: head on the armrest, one knee up, other arm resting on his tummy, tie pulled loose, gently breathing
+    // properly chilled: head on the armrest, legs stretched out, other arm resting on his tummy, tie pulled loose, gently breathing
     const br=Math.sin(now/700)*0.02*k; g.position.y+=br;
-    boy.legL.rotation.x=1.15*k; boy.legR.rotation.x=0.32*k; boy.legL.rotation.z=0.2*k;
+    boy.legL.rotation.x=0.32*k; boy.legR.rotation.x=0.32*k; boy.legL.rotation.z=0.06*k;
     boy.armL.rotation.x=0.5*k; boy.armL.rotation.z=-0.5*k;
     boy.tie.rotation.set(0.3*k,0,1.1*k); boy.tie.position.y=boy.tie.userData.y0-0.05*k;
     if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=1.6*r; boy.armR.rotation.z=0.35*r; boy.phone.visible=true;
