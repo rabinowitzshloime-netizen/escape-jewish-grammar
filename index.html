@@ -664,7 +664,9 @@ function makeBoy(o){ o=o||{};
   return {g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR,tie:p.tie,fr,phone,mats:p.mats,setSad:p.setSad,tear:p.tear};
 }
 function makeHeadmaster(){
-  const p=makePerson({skin:0xf0c09a,hair:0xa8582a,beard:0xb86b38,shirt:0xffffff,collar:0xffffff,pants:0x232a3d,jacket:0x232a3d,shoe:0x111111,tie:0x24325a,tieDots:true,glasses:true,hairStyle:'man',bulk:1.5,leg:0.72,kipR:0.11,eye:0x3d5a6b});
+  // likeness of the user's photo: strawberry-ginger short hair, short close-trimmed light ginger beard, thin dark glasses, wide round face, big smile
+  const p=makePerson({skin:0xf2c4a4,hair:0xc27a4a,beard:0xc98a5c,beardLen:0.42,beardTrim:true,teeth:true,shirt:0xffffff,collar:0xffffff,pants:0x1e2433,jacket:0x1e2433,shoe:0x111111,tie:0x1c2a4a,tieDots:true,glasses:true,glassThin:true,glassC:0x2a2a30,hairStyle:'man',bulk:1.5,leg:0.72,kipR:0.11,eye:0x4a6a7b});
+  p.head.scale.x*=1.08; p.head.scale.z*=1.03;
   p.g.scale.set(1.12,1.08,1.12); // short and stubby
   return {g:p.g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR};
 }
