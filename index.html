@@ -1547,7 +1547,7 @@ function snapStreet(z){ const hid=[]; [homeSet,boy.g,hm.g].forEach(o=>{ if(o.vis
   homeViewCam.position.set(-ROAD_HALF-0.6,2.0,z); homeViewCam.lookAt(BX,4.2,z-3);
   renderer.setRenderTarget(homeView); renderer.render(scene,homeViewCam); renderer.setRenderTarget(null); hid.forEach(o=>o.visible=true); }
 const HOME_Z=3000, homeSet=new THREE.Group(); homeSet.position.z=HOME_Z; homeSet.visible=false; scene.add(homeSet);
-const homeBag=new THREE.Group(); let homeDoor=null, homeTV=null;
+const homeBag=new THREE.Group(), floorTie=new THREE.Group(); let homeDoor=null, homeTV=null;
 { const H=homeSet, add=(m,x,y,z)=>{m.position.set(x,y,z);H.add(m);return m;}, bx=(c,w,h,d,o)=>new THREE.Mesh(rbox(w,h,d),lam(c,o));
   // rounded boxes so the furniture looks soft and chunky like the rest of the game
   // same look as the rest of the game: flat toon colours, chunky planks, a coloured band along the bottom of the walls
@@ -1599,6 +1599,10 @@ const homeBag=new THREE.Group(); let homeDoor=null, homeTV=null;
   const b1=new THREE.Mesh(capsule(0.16,0.2,18),boy.mats.pack); b1.scale.set(1.25,1,0.6); b1.position.y=0.27; homeBag.add(b1);
   const b2=new THREE.Mesh(new THREE.SphereGeometry(0.11,14,10),boy.mats.pocket||boy.mats.pack); b2.scale.set(1.2,0.75,0.45); b2.position.set(0,0.15,0.09); homeBag.add(b2);
   const b3=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.015,8,16,Math.PI),boy.mats.pack); b3.position.y=0.52; homeBag.add(b3);
+  // his tie, once he's pulled it off and dumped it on the floor
+  { const tm=boy.tie.children[1].material, km=boy.tie.children[0].material;
+    const bl=new THREE.Mesh(BOX,tm); bl.scale.set(0.06,0.34,0.012); bl.position.y=-0.19; floorTie.add(bl);
+    const kn=new THREE.Mesh(BOX,km); kn.scale.set(0.045,0.04,0.025); floorTie.add(kn); floorTie.position.set(1.25,0.012,-0.7); floorTie.visible=false; H.add(floorTie); }
   homeBag.position.set(-2.95,0,0.15); homeBag.rotation.y=0.4; homeBag.visible=false; H.add(homeBag);
   addOutlines(H,1.06); }
 const HOME={t:0,done:0}; boy.tie.userData.y0=boy.tie.position.y;
@@ -1606,15 +1610,15 @@ let packMeshes=null;
 function boyPack(v){ if(!packMeshes){ const own=[]; boy.g.traverse(m=>{ if(m.isMesh&&(m.material===boy.mats.pack||m.material===boy.mats.pocket)) own.push(m); });
     packMeshes=own.slice(); boy.g.traverse(m=>{ if(m.isMesh&&m.material===outlineMat&&own.some(o=>o.geometry===m.geometry&&o.parent===m.parent&&o.position.equals(m.position))) packMeshes.push(m); }); }
   packMeshes.forEach(m=>m.visible=v); }
-function startHome(){ snapStreet(-30); state='home'; HOME.t=0; HOME.done=level; HOME.sighed=0; HOME.slam=0; homeSet.visible=true; homeBag.visible=false; boyPack(true);
+function startHome(){ snapStreet(-30); state='home'; boy.tie.visible=true; floorTie.visible=false; floorTie.rotation.set(0,0,0); HOME.t=0; HOME.done=level; HOME.sighed=0; HOME.slam=0; homeSet.visible=true; homeBag.visible=false; boyPack(true);
   resetPoses(); hm.g.visible=false; boyShadow.visible=hmShadow.visible=false; P.phone=0; boy.phone.visible=false; BUY.t=-1; buyer.g.visible=false; handBag.visible=false;
   $('hud').hidden=true; ['phoneBtn','sellBtn','magnet'].forEach(k=>$(k).hidden=true); if($('keyHelp')) $('keyHelp').hidden=true; $('homeBig').textContent='LEVEL '+level+' DONE!'; $('homeSub').textContent='Home at last...'; $('homeCap').hidden=false; sfx.mission(); }
-function endHome(){ if(state!=='home') return; boy.phone.visible=false; boy.armR.scale.y=1; boy.phone.scale.set(1,1,1); boy.phone.rotation.x=-1.2; boy.tie.position.y=boy.tie.userData.y0; boy.legL.rotation.z=0; boy.g.quaternion.identity(); homeSet.visible=false; homeBag.visible=false; boyPack(true); $('homeCap').hidden=true;
+function endHome(){ if(state!=='home') return; boy.tie.visible=true; floorTie.visible=false; boy.phone.visible=false; boy.armR.scale.y=1; boy.phone.scale.set(1,1,1); boy.phone.rotation.x=-1.2; boy.tie.position.y=boy.tie.userData.y0; boy.legL.rotation.z=0; boy.g.quaternion.identity(); homeSet.visible=false; homeBag.visible=false; boyPack(true); $('homeCap').hidden=true;
   bank+=coinCount; store.set('rtb-bank',bank); updateBank(); const s=score(); if(s>best){best=s;store.set('rtb-best',best);$('best').textContent=best;}
   if(level+1>bestLevel){ bestLevel=level+1; try{localStorage.setItem('rtb-lvl',bestLevel);}catch(e){} }
   goHome(); updatePlayBtn(); toast('LEVEL '+bestLevel+' UNLOCKED!',1800); }
 const _hq0=new THREE.Quaternion(), _hq1=new THREE.Quaternion().setFromAxisAngle(V3(0,0,1),0.3).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0,0,-1),V3(1,0,0),V3(0,-1,0)))); // head on the right armrest
-function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(); boy.armR.scale.y=1; boy.phone.scale.set(1,1,1); boy.phone.rotation.x=-1.2; hm.g.visible=false; boy.phone.visible=false;
+function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(); boy.armR.scale.y=1; boy.phone.scale.set(1,1,1); boy.phone.rotation.x=-1.2; hm.g.visible=false; boy.phone.visible=false; boy.tie.rotation.set(0,0,0); boy.tie.position.y=boy.tie.userData.y0;
   const walk=(a,b,t0,t1)=>{ const k=clamp01((T-t0)/(t1-t0)); return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,k]; };
   // the door: open when he comes in, he shuts it behind him
   homeDoor.rotation.y=T<1.3?1.25:1.25*(1-ease(clamp01((T-1.3)/0.45)));
@@ -1625,18 +1629,21 @@ function homeScene(dt,now){ const T=(HOME.t+=dt), Z=HOME_Z, g=boy.g; resetPoses(
     if(T>2.15){ boyPack(false); homeBag.visible=true; const f=clamp01((T-2.15)/0.35); homeBag.position.y=0.9*(1-f*f); } boy.armR.rotation.x=T>2.1&&T<2.5?0.8:0; }
   else if(T<4.6){ const [x,z]=walk([-2.3,-0.6],[1.1,-1.15],2.8,4.3); g.position.set(x,Math.abs(Math.sin(T*9))*0.04,Z+z);
     g.rotation.y=T<4.3?-Math.PI/2:-Math.PI/2-Math.PI/2*ease(clamp01((T-4.3)/0.3)); if(T<4.3) animRun(boy,T*9,0.45); }
+  else if(T<5.6){ g.position.set(1.1,0,Z-1.15); g.rotation.y=-Math.PI; // pulls his tie off and dumps it on the floor
+    const u=clamp01((T-4.6)/0.35), d=clamp01((T-4.95)/0.3); boy.armR.rotation.set(2.5*u*(1-d)+0.5*d,0,-0.35*u*(1-d)); boy.armL.rotation.set(2.5*u*(1-d*0.7),0,0.35*u*(1-d));
+    if(T>4.95){ if(boy.tie.visible){ boy.tie.visible=false; floorTie.visible=true; } const f=clamp01((T-5.05)/0.35); floorTie.position.y=1.0*(1-f*f)+0.012; floorTie.rotation.x=-Math.PI/2*f; floorTie.rotation.z=0.6*f; } }
   else { // flops down and lies on the couch, scrolling on his phone
-    const k=ease(clamp01((T-4.6)/0.7)); _hq0.setFromEuler(new THREE.Euler(0,-Math.PI,0)); g.quaternion.copy(_hq0).slerp(_hq1,k);
+    const k=ease(clamp01((T-5.6)/0.7)); _hq0.setFromEuler(new THREE.Euler(0,-Math.PI,0)); g.quaternion.copy(_hq0).slerp(_hq1,k);
     g.position.set(1.1-0.35*k,0.41*k,Z-1.15-1.0*k);
-    // properly chilled: head on the armrest, legs stretched out, other arm resting on his tummy, tie pulled loose, gently breathing
+    // properly chilled: head on the armrest, legs stretched out, other arm resting on his tummy, no tie, gently breathing
     const br=Math.sin(now/700)*0.02*k; g.position.y+=br;
     boy.legL.rotation.x=0.32*k; boy.legR.rotation.x=0.32*k; boy.legL.rotation.z=0.06*k;
     boy.armL.rotation.x=0.5*k; boy.armL.rotation.z=-0.5*k;
-    boy.tie.rotation.set(0.3*k,0,1.1*k); boy.tie.position.y=boy.tie.userData.y0-0.05*k;
-    if(T>5.3){ const r=ease(clamp01((T-5.3)/0.4)); boy.armR.rotation.x=1.3*r; boy.armR.rotation.z=-0.3*r; boy.armR.scale.y=1-0.45*r; boy.phone.scale.set(1,1/boy.armR.scale.y,1); boy.phone.rotation.x=1.0; boy.phone.visible=true; // elbow bent, normal-size phone held close over his chest
+    
+    if(T>6.3){ const r=ease(clamp01((T-6.3)/0.4)); boy.armR.rotation.x=1.3*r; boy.armR.rotation.z=-0.3*r; boy.armR.scale.y=1-0.45*r; boy.phone.scale.set(1,1/boy.armR.scale.y,1); boy.phone.rotation.x=1.0; boy.phone.visible=true; // elbow bent, normal-size phone held close over his chest
       const sc=boy.phone.children[1]; if(sc) sc.material.color.setHex((now/450|0)%2?0x5ad0ff:0x7ee3ff);
       if(!HOME.sighed){ HOME.sighed=1; $('homeSub').textContent='Ahh... so chilled'; } } }
-  if(T>9.5) endHome(); }
+  if(T>10.5) endHome(); }
 const classChair=new THREE.Group(); { const wood=lam(0xd99a5b), metal=lam(0x6b7280);
   const seat=new THREE.Mesh(BOX,wood); seat.scale.set(0.62,0.07,0.56); seat.position.y=0.48; classChair.add(seat);
   const back=new THREE.Mesh(BOX,wood); back.scale.set(0.62,0.5,0.06); back.position.set(0,0.82,0.3); classChair.add(back);
@@ -1978,7 +1985,7 @@ function frame(now){
     if(moving){ const air=P.y>0.01?1:0;
       boy.tie.rotation.set(0.15*Math.sin(fl*1.7), -0.85+0.3*Math.sin(fl*1.3), 1.35+0.35*Math.sin(fl)+air*0.25);
       boy.fr.forEach((f,i)=>{ f.rotation.x=-(0.85+0.35*Math.sin(fl+i*1.7)+air*0.6); f.rotation.z=(i%2?1:-1)*(0.25+0.2*Math.sin(fl*1.4+i)); }); }
-    else if(state!=='home'){ boy.tie.rotation.set(0,0,0); boy.fr.forEach(f=>f.rotation.set(0,0,0)); } }
+    else { if(state!=='home') boy.tie.rotation.set(0,0,0); boy.fr.forEach(f=>f.rotation.set(0,0,0)); } } // tzitzis hang still when he's not running (incl. at home)
   updateWeather(dt,now);
   renderer.render(scene,camera);
   // the mini-game teachers only ever show inside their own mini game
