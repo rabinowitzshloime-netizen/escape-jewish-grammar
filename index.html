@@ -1341,10 +1341,6 @@ setSoundBtns(); updatePlayBtn();
 function setDevice(pc){ document.body.classList.toggle('pc',pc); $('devPC').classList.toggle('on',pc); $('devPhone').classList.toggle('on',!pc); try{localStorage.setItem('rtb-dev',pc?'pc':'phone');}catch(e){} }
 { let d=null; try{d=localStorage.getItem('rtb-dev');}catch(e){} setDevice(d?d==='pc':matchMedia('(hover:hover) and (pointer:fine)').matches);
   $('devPhone').addEventListener('click',e=>{e.stopPropagation();setDevice(false);}); $('devPC').addEventListener('click',e=>{e.stopPropagation();setDevice(true);}); }
-function cheatNight(){ if(state!=='play'||paused) return; W.timer=0; setWeather(5,false,true); toast('CHEAT: NIGHT TIME!',1200); }
-{ let taps=0, tt=0; $('lvl').style.pointerEvents='auto'; $('lvl').addEventListener('pointerdown',e=>{ e.stopPropagation(); const n=performance.now(); taps=n-tt<600?taps+1:1; tt=n; if(taps>=5){ taps=0; cheatNight(); } }); }
-function cheatScore(){ if(state!=='play'||paused) return; dist=Math.max(dist,(99850-coinCount)/mult()); toast('CHEAT: 99,850!',1200); }
-{ let taps=0, tt=0; $('score').style.pointerEvents='auto'; $('score').addEventListener('pointerdown',e=>{ e.stopPropagation(); const n=performance.now(); taps=n-tt<600?taps+1:1; tt=n; if(taps>=5){ taps=0; cheatScore(); } }); }
 $('revYes').addEventListener('click',acceptRevive); $('revNo').addEventListener('click',declineRevive);
 $('resetBtn').addEventListener('click',()=>{ const b=$('resetBtn'); if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='Tap again to wipe ALL progress (money, levels, shop)'; setTimeout(()=>{ delete b.dataset.sure; b.textContent='Reset game'; },4000); return; }
   try{ Object.keys(localStorage).filter(k=>k.startsWith('rtb-')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); });
@@ -1795,8 +1791,6 @@ function act(dir){
 }
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase(); if(REV.on){ e.preventDefault(); if(k==='enter'||k===' '||k==='y') acceptRevive(); else if(k==='escape'||k==='n') declineRevive(); return; }
-  if(k==='9'&&state==='play'){ cheatScore(); return; }
-  if(k==='8'&&state==='play'){ cheatNight(); return; }
   if(state==='home'){ if(HOME.t>1.2){ e.preventDefault(); endHome(); } return; }
   const map={arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',' ':'up',arrowdown:'down',s:'down'};
   if(map[k]){e.preventDefault(); if(state==='play') act(map[k]);}
