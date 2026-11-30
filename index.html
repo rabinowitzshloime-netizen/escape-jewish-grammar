@@ -319,13 +319,14 @@ const WEATHERS=[
   {msg:'MANCHESTER RAIN!',top:'#4b5a6e',mid:'#738396',hor:'#9aa6b2',hemi:.6,sun:.15,sunCol:'#dfe8ff',rain:1,snow:0},
   {msg:'IT\'S SNOWING!',top:'#8ea4bb',mid:'#c6d3df',hor:'#e6edf3',hemi:.78,sun:.25,sunCol:'#eef4ff',rain:0,snow:1},
   {msg:'SUNSET ON BURY NEW ROAD',top:'#3a2a6e',mid:'#ff7b54',hor:'#ffc48c',hemi:.58,sun:.7,sunCol:'#ffb070',rain:0,snow:0},
+  {msg:'NIGHT TIME! WATCH OUT!',top:'#01020a',mid:'#060a22',hor:'#0b1029',hemi:.7,sun:.6,sunCol:'#aab8ff',rain:0,snow:0,night:1},
 ];
 const W={idx:0,t:1,timer:0,flash:0,from:null,to:WEATHERS[0],cur:{}};
 const col=(a)=>new THREE.Color(a);
-function snapW(w){return {top:col(w.top),mid:col(w.mid),hor:col(w.hor),hemi:w.hemi,sun:w.sun,sunCol:col(w.sunCol),rain:w.rain,snow:w.snow};}
+function snapW(w){return {top:col(w.top),mid:col(w.mid),hor:col(w.hor),hemi:w.hemi,sun:w.sun,sunCol:col(w.sunCol),rain:w.rain,snow:w.snow,night:w.night||0};}
 W.cur=snapW(WEATHERS[0]);
 function setWeather(i,instant,quiet){ W.idx=i; W.from=W.cur; W.to=snapW(WEATHERS[i]); W.t=instant?1:0; if(instant) W.cur=W.to; applyWeather(); if(!instant&&!quiet) toast(WEATHERS[i].msg,1800); }
-function lerpW(a,b,t){const o={};['top','mid','hor','sunCol'].forEach(k=>o[k]=a[k].clone().lerp(b[k],t));['hemi','sun','rain','snow'].forEach(k=>o[k]=a[k]+(b[k]-a[k])*t);return o;}
+function lerpW(a,b,t){const o={};['top','mid','hor','sunCol'].forEach(k=>o[k]=a[k].clone().lerp(b[k],t));['hemi','sun','rain','snow','night'].forEach(k=>o[k]=a[k]+(b[k]-a[k])*t);return o;}
 function applyWeather(){const c=W.cur; drawSky('#'+c.top.getHexString(),'#'+c.mid.getHexString(),'#'+c.hor.getHexString());
   scene.fog.color.copy(c.hor); hemi.intensity=c.hemi+(W.flash>0?1.2*W.flash:0); sun.intensity=c.sun; sun.color.copy(c.sunCol); }
 drawSky('#1f8cff','#6cc6ff','#c9ecff');
@@ -949,6 +950,8 @@ snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
 const flakeTex=canvasTex(32,32,(x)=>{const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.6,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);});
 const snowMat=new THREE.PointsMaterial({size:0.22,map:flakeTex,transparent:true,opacity:0,depthWrite:false,color:0xffffff});
 const snow=new THREE.Points(snowGeo,snowMat); snow.frustumCulled=false; snow.visible=false; scene.add(snow);
+const nightSpot=new THREE.SpotLight(0xfff2c8,0,40,0.62,0.45,1); nightSpot.visible=false; scene.add(nightSpot); scene.add(nightSpot.target);
+const boyLight=new THREE.PointLight(0xffe8b8,0,7,1.2); boyLight.visible=false; scene.add(boyLight); // keeps the boy (and the Headmaster right behind him) lit at night
 function updateWeather(dt,now){
   if(state==='play'){ W.timer+=dt; if(W.timer>=30){ W.timer=0; setWeather((W.idx+1)%WEATHERS.length); } }
   if(W.t<1){ W.t=Math.min(1,W.t+dt/3); W.cur=lerpW(W.from,W.to,ease(W.t)); }
@@ -956,6 +959,12 @@ function updateWeather(dt,now){
   if(W.flash>0) W.flash=Math.max(0,W.flash-dt*3);
   if(W.t<1||W.flash>0||W.flash===0&&W._lastFlash>0) applyWeather(); W._lastFlash=W.flash;
   const indoor=state==='detention'||state==='over'||state==='closet'||state==='mini'||state==='home';
+  // night: the street goes dark and foggy so things only appear close up, and a spotlight follows the boy to light what's ahead
+  const nf=indoor?0:W.cur.night;
+  hemi.intensity=(W.cur.hemi+(W.flash>0?1.2*W.flash:0))*(1-0.86*nf); sun.intensity=W.cur.sun*(1-0.92*nf);
+  scene.fog.near=60-54*nf; scene.fog.far=135-109*nf;
+  nightSpot.intensity=2.2*nf; nightSpot.visible=boyLight.visible=nf>0.01; boyLight.intensity=1.6*nf;
+  if(nightSpot.visible){ const bp=boy.g.position; nightSpot.position.set(bp.x,6.5,bp.z+4); nightSpot.target.position.set(bp.x,0,bp.z-16); boyLight.position.set(bp.x,3.2,bp.z+1.8); }
   rain.visible=!indoor&&W.cur.rain>0.01; snow.visible=!indoor&&W.cur.snow>0.01;
   rainMat.opacity=0.6*W.cur.rain; snowMat.opacity=0.95*W.cur.snow;
   const drift=speed*dt;
@@ -974,7 +983,7 @@ const LEVEL_PTS=100000, LEVELS=['BURY NEW ROAD','BURY OLD ROAD','LEICESTER ROAD'
 function levelUp(first){ $('lvl').textContent='LVL '+level; $('lvlBig').textContent='LEVEL '+level+'!'; $('lvlName').textContent=LEVELS[(level-1)%LEVELS.length];
   const b=$('lvlBanner'); b.hidden=true; void b.offsetWidth; b.hidden=false; clearTimeout(b._t); b._t=setTimeout(()=>b.hidden=true,2900);
   sfx.mission(); if(!first){ setTimeout(()=>sfx.mission(),260); P.inv=Math.max(P.inv||0,2.5); shake=0.25; }
-  if(level>1){ W.timer=0; setWeather([4,0,1,3,2][(level-2)%5],false,true); } }
+  if(level>1){ W.timer=0; setWeather([4,0,5,1,3,2][(level-2)%6],false,true); } }
 function updatePlayBtn(){ $('play').textContent='PLAY LEVEL '+bestLevel; }
 let state='menu', speed=9, dist=0, coinCount=0, chase=0, rowCursor=0, phase=0, caughtT=0, shake=0, paused=false, nextGap=16;
 let hmZ=2.4, hmX=0, camTheta=Math.PI, carryStart=0;
