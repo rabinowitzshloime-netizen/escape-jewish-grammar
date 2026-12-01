@@ -447,7 +447,6 @@ const bankTex=canvasTex(512,256,(x,w,h)=>{x.fillStyle='#1f8a4c';x.fillRect(0,0,w
 const bankSignMat=flat(0xffffff,{map:bankTex});
 // the school's shield badge (no words), crossed out with a red spray-painted X
 const noSchoolTex=canvasTex(512,256,(x,w,h)=>{ x.fillStyle='#1b2a5a';x.fillRect(0,0,w,h);x.strokeStyle='#ffffff';x.lineWidth=8;x.strokeRect(5,5,w-10,h-10);
-  x.fillStyle='#2f6fd0';[[150,60],[356,60]].forEach(([lx])=>x.fillRect(lx,50,5,150));
   const cx=w/2, top=22, sw=74, sh=200;
   const shield=(k)=>{ x.beginPath();x.moveTo(cx-sw*k,top+16*(2-k));x.lineTo(cx,top+4*(2-k));x.lineTo(cx+sw*k,top+16*(2-k));x.lineTo(cx+sw*k,top+110);x.quadraticCurveTo(cx+sw*k,top+175,cx,top+sh*(0.5+k*0.5)-6);x.quadraticCurveTo(cx-sw*k,top+175,cx-sw*k,top+110);x.closePath(); };
   shield(1.12);x.fillStyle='#3a3f4b';x.fill(); shield(1.03);x.fillStyle='#ffffff';x.fill();
