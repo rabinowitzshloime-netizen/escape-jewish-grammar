@@ -706,7 +706,21 @@ function makeBoy(o){ o=o||{};
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.066,0.125),new THREE.MeshBasicMaterial({color:0x5ad0ff})); scr.position.z=0.007; phone.add(scr);
   phone.position.set(0,-0.62,-0.05); phone.rotation.x=-1.2; phone.visible=false; p.armR.add(phone);
   p.mats.strBlue=strBlue;
-  return {g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR,tie:p.tie,fr,phone,mats:p.mats,setSad:p.setSad,tear:p.tear};
+  // winter coat he puts on when it rains or snows: navy padded coat with a zip, pockets and a fluffy collar
+  const coatM=pbr(0x23355e,{roughness:0.85}), coatTrim=pbr(0xf2e6cf,{roughness:1}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.4});
+  const coat=new THREE.Group(); coat.visible=false; g.add(coat);
+  const ct=new THREE.Mesh(torsoGeo,coatM); ct.scale.set(1.14,1.04,0.62*1.24); ct.position.y=0.78; coat.add(ct);
+  const cfz=-0.215*0.62*1.24-0.004;
+  const zip=new THREE.Mesh(BOX,zipM); zip.scale.set(0.014,0.52,0.01); zip.position.set(0,1.06,cfz); coat.add(zip);
+  [-1,1].forEach(sd=>{ const pk=new THREE.Mesh(BOX,coatM); pk.scale.set(0.11,0.09,0.02); pk.position.set(sd*0.12,0.9,cfz+0.006); coat.add(pk);
+    const fl=new THREE.Mesh(BOX,zipM); fl.scale.set(0.09,0.012,0.012); fl.position.set(sd*0.12,0.95,cfz-0.006); coat.add(fl); });
+  const col=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.035,8,18),coatTrim); col.rotation.x=Math.PI/2; col.scale.set(1.05,0.75,1); col.position.y=1.4; coat.add(col);
+  const sleeves=[p.armL,p.armR].map(arm=>{ const sg=new THREE.Group(); sg.visible=false; arm.add(sg);
+    const sl=new THREE.Mesh(sleeveGeo,coatM); sl.scale.set(1.2,1.04,1.2); sl.position.y=-0.25; sg.add(sl);
+    const sh=new THREE.Mesh(new THREE.SphereGeometry(0.088,14,10),coatM); sh.position.y=-0.01; sg.add(sh);
+    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.078,0.078,0.05,14),coatTrim); cuff.position.y=-0.49; sg.add(cuff); return sg; });
+  const setCoat=on=>{ if(coat.visible===on) return; coat.visible=on; sleeves.forEach(s=>s.visible=on); p.tie.visible=!on; };
+  return {g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR,tie:p.tie,fr,phone,mats:p.mats,setSad:p.setSad,tear:p.tear,setCoat};
 }
 function makeHeadmaster(){
   // likeness of the user's photo: strawberry-ginger short hair, short close-trimmed light ginger beard, thin dark glasses, wide round face, big smile
@@ -975,6 +989,8 @@ function updateWeather(dt,now){
   scene.fog.near=60-44*nf; scene.fog.far=135-85*nf;
   nightSpot.intensity=2.2*nf; nightSpot.visible=boyLight.visible=nf>0.01; boyLight.intensity=1.6*nf;
   if(nightSpot.visible){ const bp=boy.g.position; nightSpot.position.set(bp.x,6.5,bp.z+4); nightSpot.target.position.set(bp.x,0,bp.z-24); boyLight.position.set(bp.x,3.2,bp.z+1.8); }
+  // coat on when it's raining or snowing outside
+  if(boy.setCoat&&state!=='home') boy.setCoat(!indoor&&(W.cur.rain>0.5||W.cur.snow>0.5));
   rain.visible=!indoor&&W.cur.rain>0.01; snow.visible=!indoor&&W.cur.snow>0.01;
   rainMat.opacity=0.6*W.cur.rain; snowMat.opacity=0.95*W.cur.snow;
   const drift=speed*dt;
@@ -1626,7 +1642,7 @@ let packMeshes=null;
 function boyPack(v){ if(!packMeshes){ const own=[]; boy.g.traverse(m=>{ if(m.isMesh&&(m.material===boy.mats.pack||m.material===boy.mats.pocket)) own.push(m); });
     packMeshes=own.slice(); boy.g.traverse(m=>{ if(m.isMesh&&m.material===outlineMat&&own.some(o=>o.geometry===m.geometry&&o.parent===m.parent&&o.position.equals(m.position))) packMeshes.push(m); }); }
   packMeshes.forEach(m=>m.visible=v); }
-function startHome(){ snapStreet(-30); state='home'; boy.tie.visible=true; floorTie.visible=false; floorTie.rotation.set(0,0,0); HOME.t=0; HOME.done=level; HOME.sighed=0; HOME.slam=0; homeSet.visible=true; homeBag.visible=false; boyPack(true);
+function startHome(){ snapStreet(-30); state='home'; boy.setCoat(false); boy.tie.visible=true; floorTie.visible=false; floorTie.rotation.set(0,0,0); HOME.t=0; HOME.done=level; HOME.sighed=0; HOME.slam=0; homeSet.visible=true; homeBag.visible=false; boyPack(true);
   resetPoses(); hm.g.visible=false; boyShadow.visible=hmShadow.visible=false; P.phone=0; boy.phone.visible=false; BUY.t=-1; buyer.g.visible=false; handBag.visible=false;
   $('hud').hidden=true; ['phoneBtn','sellBtn','magnet'].forEach(k=>$(k).hidden=true); if($('keyHelp')) $('keyHelp').hidden=true; $('homeBig').textContent='LEVEL '+level+' DONE!'; $('homeSub').textContent='Home at last...'; $('homeCap').hidden=false; sfx.mission(); }
 function endHome(){ if(state!=='home') return; boy.tie.visible=true; floorTie.visible=false; boy.phone.visible=false; boy.armR.scale.y=1; boy.phone.scale.set(1,1,1); boy.phone.rotation.x=-1.2; boy.tie.position.y=boy.tie.userData.y0; boy.legL.rotation.z=0; boy.g.quaternion.identity(); homeSet.visible=false; homeBag.visible=false; boyPack(true); $('homeCap').hidden=true;
