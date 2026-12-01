@@ -445,6 +445,29 @@ const bankTex=canvasTex(512,256,(x,w,h)=>{x.fillStyle='#1f8a4c';x.fillRect(0,0,w
   x.fillStyle='#ffd23f';x.font='900 44px Arial Black, Arial, sans-serif';x.fillText('BANK OF',w/2,120);
   let fs=44;x.font=`900 ${fs}px Arial Black, Arial, sans-serif`;while(x.measureText('HEADTEACHER AWARD').width>w-80){fs--;x.font=`900 ${fs}px Arial Black, Arial, sans-serif`;}x.fillText('HEADTEACHER AWARD',w/2,180);});
 const bankSignMat=flat(0xffffff,{map:bankTex});
+// the school's shield badge (no words), crossed out with a red spray-painted X
+const noSchoolTex=canvasTex(512,256,(x,w,h)=>{ x.fillStyle='#1b2a5a';x.fillRect(0,0,w,h);x.strokeStyle='#ffffff';x.lineWidth=8;x.strokeRect(5,5,w-10,h-10);
+  x.fillStyle='#2f6fd0';[[150,60],[356,60]].forEach(([lx])=>x.fillRect(lx,50,5,150));
+  const cx=w/2, top=22, sw=74, sh=200;
+  const shield=(k)=>{ x.beginPath();x.moveTo(cx-sw*k,top+16*(2-k));x.lineTo(cx,top+4*(2-k));x.lineTo(cx+sw*k,top+16*(2-k));x.lineTo(cx+sw*k,top+110);x.quadraticCurveTo(cx+sw*k,top+175,cx,top+sh*(0.5+k*0.5)-6);x.quadraticCurveTo(cx-sw*k,top+175,cx-sw*k,top+110);x.closePath(); };
+  shield(1.12);x.fillStyle='#3a3f4b';x.fill(); shield(1.03);x.fillStyle='#ffffff';x.fill();
+  x.save(); shield(0.96); x.clip(); const my=top+100;
+  x.fillStyle='#2f6fd0';x.fillRect(cx-90,0,90,my);x.fillRect(cx,my,90,200);x.fillStyle='#eceef2';x.fillRect(cx,0,90,my);x.fillRect(cx-90,my,90,200); x.restore();
+  const mem=(mx,my2,col)=>{ x.strokeStyle=col;x.lineWidth=6;x.lineJoin='round';x.lineCap='round';x.beginPath();x.moveTo(mx-10,my2-12);x.lineTo(mx-4,my2-6);x.lineTo(mx+6,my2-12);x.quadraticCurveTo(mx+12,my2-10,mx+11,my2-2);x.lineTo(mx+11,my2+12);x.lineTo(mx-2,my2+12);x.moveTo(mx-4,my2-6);x.lineTo(mx-11,my2+12);x.stroke(); };
+  mem(cx-50,top+62,'#1f2a44'); mem(cx-24,top+62,'#ffffff'); // Hebrew mems
+  x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle='#3a3f4b';x.fillRect(cx+26,top+42,26,36);x.fillRect(cx+20,top+38,6,44);x.fillRect(cx+52,top+38,6,44); // scroll
+  x.beginPath();x.moveTo(cx-66,my+22);x.quadraticCurveTo(cx-55,my+16,cx-44,my+24);x.quadraticCurveTo(cx-33,my+16,cx-22,my+22);x.lineTo(cx-22,my+52);x.quadraticCurveTo(cx-33,my+46,cx-44,my+54);x.quadraticCurveTo(cx-55,my+46,cx-66,my+52);x.closePath();x.fill(); // open book
+  x.fillStyle='#ffffff';x.fillRect(cx-45,my+24,2,28);
+  x.font='900 30px Arial Black, Arial, sans-serif';x.fillStyle='#ffffff';x.fillText('M',cx+30,my+36);x.fillStyle='#3a3f4b';x.fillText('M',cx+60,my+36);
+  // spray paint X: soft fuzzy strokes, speckle overspray and drips
+  const spray=(x0,y0,x1,y1)=>{ const n=260; for(let i=0;i<=n;i++){ const t=i/n, px=x0+(x1-x0)*t+(Math.random()-.5)*4, py=y0+(y1-y0)*t+(Math.random()-.5)*4;
+      const g=x.createRadialGradient(px,py,0,px,py,13); g.addColorStop(0,'rgba(220,20,30,.5)'); g.addColorStop(.55,'rgba(220,20,30,.22)'); g.addColorStop(1,'rgba(220,20,30,0)'); x.fillStyle=g; x.fillRect(px-13,py-13,26,26);
+      if(Math.random()<.5){ x.fillStyle='rgba(210,20,30,.7)'; x.fillRect(px+(Math.random()-.5)*44,py+(Math.random()-.5)*44,2,2); } }
+    for(let d=0;d<5;d++){ const t=.15+Math.random()*.7, px=x0+(x1-x0)*t, py=y0+(y1-y0)*t, L=15+Math.random()*45; x.strokeStyle='rgba(200,15,25,.85)'; x.lineWidth=3+Math.random()*2; x.lineCap='round';
+      x.beginPath(); x.moveTo(px,py); x.lineTo(px+(Math.random()-.5)*3,py+L); x.stroke(); x.fillStyle='rgba(200,15,25,.9)'; x.beginPath(); x.arc(px,py+L,3.5,0,7); x.fill(); } };
+  spray(150,32,362,220); spray(362,32,150,220); });
+const noSchoolMat=flat(0xffffff,{map:noSchoolTex});
 const BUSY='#d7262e';
 const busBackTex=(num,dest)=>canvasTex(256,512,(x,w,h)=>{x.fillStyle=BUSY;x.fillRect(0,0,w,h);
   x.fillStyle='#1b1b1f';x.fillRect(20,30,216,150);x.fillRect(0,h-90,w,90);
@@ -477,7 +500,7 @@ function makeBarrier(){const g=new THREE.Group();const b=new THREE.Mesh(BOX,barr
   const b2=b.clone();b2.position.y=0.28;b2.scale.y=0.2;g.add(b2);
   [-0.85,0.85].forEach(x=>{const l=new THREE.Mesh(BOX,legMat);l.scale.set(0.1,0.95,0.5);l.position.set(x,0.47,0);g.add(l);});addOutlines(g,1.06);return g;}
 function makeSign(){const g=new THREE.Group();[-1.08,1.08].forEach(x=>{const p=new THREE.Mesh(BOX,postMat);p.scale.set(0.12,3.3,0.12);p.position.set(x,1.65,0);g.add(p);});
-  const sm=Math.random()<0.5?bankSignMat:signMat; // half the signs point the way to the Bank of Headteacher Award
+  const rs=Math.random(), sm=rs<0.34?bankSignMat:rs<0.67?noSchoolMat:signMat; // signs: Bank of Headteacher Award, crossed-out school badge, or road work
   const s=new THREE.Mesh(BOX,[postMat,postMat,postMat,postMat,sm,sm]);s.scale.set(2.3,1.15,0.12);s.position.y=1.35+0.575+0.6;g.add(s);
   const bar=new THREE.Mesh(BOX,barrierMat);bar.scale.set(2.3,0.3,0.12);bar.position.y=1.5;g.add(bar);addOutlines(g,1.05);return g;}
 function makeCar(){const g=new THREE.Group();const m=lam(pick(CAR_COLORS));
@@ -705,6 +728,10 @@ function makePerson(o){
   if(o.angry){ mouth.rotation.z=0; mouth.position.y=mY-0.012; mouth.scale.set(1.1,0.6,1); brows.forEach(b=>{ b.rotation.z=b.userData.side*0.5; b.position.y-=0.006; b.scale.y*=1.5; }); }
   return {g,legL,legR,armL,armR,head,tie:tiePivot,setSad,tear,mats:{hair,skin,pack,pocket:pocketM,shoe,kip:kipM}};
 }
+// knitted wool textures for the hat and gloves: ribs, and a striped version
+const knitRibTex=canvasTex(128,64,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle='rgba(0,0,0,.16)';x.fillRect(i,0,3,h);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(i+4,0,2,h);}},true); knitRibTex.repeat.set(4,2);
+const knitCuffTex=canvasTex(128,32,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=6){x.fillStyle='rgba(0,0,0,.22)';x.fillRect(i,0,2,h);}},true); knitCuffTex.repeat.set(8,1);
+const knitStripeTex=(a,b)=>canvasTex(128,128,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?b:a;x.fillRect(0,i*16,w,16);}for(let i=0;i<w;i+=8){x.fillStyle='rgba(0,0,0,.14)';x.fillRect(i,0,3,h);}},true);
 function makeBoy(o){ o=o||{};
   const p=makePerson({noBelt:true,skin:o.skin||0xf2c6a0,hair:o.hair||0x5a351c,shirt:0x5aa4f2,collar:0x7db8f5,pants:0x23262f,shoe:0x16161a,tie:'stripe',pack:o.pack||0xff5a3c,pack2:o.pack2,eye:0x4a3220});
   const g=p.g;
@@ -719,7 +746,7 @@ function makeBoy(o){ o=o||{};
   p.mats.strBlue=strBlue;
   // winter coat he puts on when it rains or snows: a black puffer with smooth puffy bands round the body,
   // a gap down the front for the silver zip, a hood down at the back, and his school-bag straps over the top
-  const coatM=pbr(0x1b1c21,{roughness:0.5}), puffM=pbr(0x25272e,{roughness:0.42}), knitM=pbr(0xc0392b,{roughness:1}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.35});
+  const coatM=pbr(0x1b1c21,{roughness:0.5}), puffM=pbr(0x25272e,{roughness:0.42}), knitM=pbr(0xffffff,{roughness:1,map:knitRibTex}), knitCuffM=pbr(0xffffff,{roughness:1,map:knitCuffTex}), bobbleM=pbr(0xffffff,{roughness:1}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.35});
   const coat=new THREE.Group(); coat.visible=false; g.add(coat);
   const ct=new THREE.Mesh(torsoGeo,coatM); ct.scale.set(1.17,1.12,0.62*1.28); ct.position.y=0.79; coat.add(ct);
   const yoke=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),coatM); yoke.scale.set(0.31,0.1,0.19); yoke.position.y=1.37; coat.add(yoke); // covers the shoulders
@@ -748,14 +775,15 @@ function makeBoy(o){ o=o||{};
     const rim=new THREE.Mesh(new THREE.TorusGeometry(0.19,0.032,10,28),puffM); rim.rotation.x=2.57; rim.position.set(0,0.015-0.115*0.54,0.012-0.115*0.84); rim.scale.set(1.06,1.12,1); hoodUp.add(rim); }
   // woolly hat with a bobble (snow)
   const hat=new THREE.Group(); hat.visible=false; p.head.add(hat);
-  { const hb=new THREE.Mesh(new THREE.SphereGeometry(0.205,24,12,0,Math.PI*2,0,Math.PI*0.5),knitM); hb.scale.set(1.02,1.12,1.06); hb.position.y=0.07; hat.add(hb);
-    const band=new THREE.Mesh(new THREE.CylinderGeometry(0.212,0.212,0.06,24,1,true),knitM); band.material.side=THREE.DoubleSide; band.scale.set(1.02,1,1.06); band.position.y=0.085; hat.add(band);
-    const bob=new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10),pbr(0xffffff,{roughness:1})); bob.position.y=0.31; hat.add(bob); hat.rotation.x=-0.12; }
+  { const crown=new THREE.Mesh(new THREE.SphereGeometry(0.208,28,14,0,Math.PI*2,0,Math.PI*0.5),knitM); crown.scale.set(1.02,1.22,1.06); crown.position.y=0.1; hat.add(crown);
+    const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.205,0.042,10,32),knitCuffM); cuff.rotation.x=Math.PI/2; cuff.scale.set(1.03,1.08,1.25); cuff.position.y=0.105; hat.add(cuff); // thick folded-up ribbed cuff
+    const bg=new THREE.IcosahedronGeometry(0.07,2), bp=bg.attributes.position; for(let k=0;k<bp.count;k++){ const f=1+(Math.random()-.5)*0.28; bp.setXYZ(k,bp.getX(k)*f,bp.getY(k)*f,bp.getZ(k)*f); } bg.computeVertexNormals();
+    const bob=new THREE.Mesh(bg,bobbleM); bob.position.y=0.355; hat.add(bob); hat.rotation.x=-0.1; }
   // gloves (snow)
   const gloves=[p.armL,p.armR].map(arm=>{ const gl=new THREE.Group(); gl.visible=false; arm.add(gl);
     const hnd=new THREE.Mesh(new THREE.SphereGeometry(0.056,12,10),knitM); hnd.scale.set(0.85,1.25,0.72); hnd.position.y=-0.585; gl.add(hnd);
     const cf=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.05,12),knitM); cf.position.y=-0.525; gl.add(cf); return gl; });
-  p.mats.coat=coatM; p.mats.puff=puffM; p.mats.knit=knitM;
+  p.mats.coat=coatM; p.mats.puff=puffM; p.mats.knit=knitM; p.mats.knitCuff=knitCuffM; p.mats.bobble=bobbleM;
   const packParts=[]; g.children.forEach(c=>{ if(c.isMesh&&(c.material===p.mats.pack||c.material===p.mats.pocket)&&c.position.z>0.1) packParts.push([c,c.position.z]); });
   const setCoat=(on,mode)=>{ mode=on?(mode||''):''; // mode: 'rain' = hood up, 'snow' = hat and gloves
     const hu=mode==='rain', ht=mode==='snow'; hoodUp.visible=hu; hood.visible=!hu; hoodRim.visible=!hu; hat.visible=ht; gloves.forEach(gl=>gl.visible=ht);
@@ -1061,8 +1089,8 @@ function updateWeather(dt,now){
   nightSpot.intensity=2.2*nf; nightSpot.visible=boyLight.visible=nf>0.01; boyLight.intensity=1.6*nf;
   if(nightSpot.visible){ const bp=boy.g.position; nightSpot.position.set(bp.x,6.5,bp.z+4); nightSpot.target.position.set(bp.x,0,bp.z-24); boyLight.position.set(bp.x,3.2,bp.z+1.8); }
   // coat on when it's raining or snowing outside
-  if(boy.setCoat&&state!=='home'){ const wet=!indoor&&(W.cur.rain>0.5||W.cur.snow>0.5), shopCoat=state==='closet'&&clTab==='coat';
-    boy.setCoat(wet||shopCoat, shopCoat?'':(W.cur.snow>0.5?'snow':'rain')); }
+  if(boy.setCoat&&state!=='home'){ const wet=!indoor&&(W.cur.rain>0.5||W.cur.snow>0.5), shopCoat=state==='closet'&&(clTab==='coat'||clTab==='knit'), shopKnit=state==='closet'&&clTab==='knit';
+    boy.setCoat(wet||shopCoat, shopKnit?'snow':shopCoat?'':(W.cur.snow>0.5?'snow':'rain')); }
   lensFx(dt,indoor);
   { const sn=W.cur.snow, rn=W.cur.rain; snowRoad.visible=sn>0.01; snowRoad.material.opacity=0.88*sn; snowWalks.forEach(m=>{m.visible=sn>0.01; m.material.opacity=0.92*sn;});
     puddles.visible=rn>0.01; puddles.material.opacity=rn; snowCapMat.visible=sn>0.5; }
@@ -1251,8 +1279,11 @@ const LOOKS={
         {id:'red',name:'Red puffer',c:0xb91c1c,c2:0xd32f2f,knit:0x1f2937,price:500},{id:'green',name:'Green puffer',c:0x166534,c2:0x1f7a42,knit:0xfacc15,price:500},
         {id:'purple',name:'Purple puffer',c:0x5b21b6,c2:0x6d32cc,knit:0xf9a8d4,price:600},{id:'white',name:'White puffer',c:0xe5e7eb,c2:0xf3f4f6,knit:0x2563eb,price:800},
         {id:'gold',name:'Gold puffer',c:0xd4a017,c2:0xf1c232,knit:0x1f2937,price:1500}],
+  knit:[{id:'red',name:'Red wool',c:0xc0392b,c2:0xffffff,price:0},{id:'navy',name:'Navy wool',c:0x1e3a8a,c2:0xffffff,price:200},{id:'grey',name:'Grey wool',c:0x9ca3af,c2:0x374151,price:200},
+        {id:'green',name:'Green wool',c:0x15803d,c2:0xfacc15,price:300},{id:'pink',name:'Pink wool',c:0xf472b6,c2:0xffffff,price:300},
+        {id:'stripe',name:'Stripy',c:0xffffff,c2:0xef4444,stripe:['#ef4444','#ffffff'],price:500},{id:'rainbow',name:'Blue stripes',c:0xffffff,c2:0xfacc15,stripe:['#2563eb','#facc15'],price:600}],
 };
-const TABS=[['hair','Hair',0],['skin','Skin',0],['boost','Boosts',1],['bag','Bags',1],['shoes','Shoes',1],['kip','Kappels',1],['tz','Tzitzis',1],['coat','Coats',1]];
+const TABS=[['hair','Hair',0],['skin','Skin',0],['boost','Boosts',1],['bag','Bags',1],['shoes','Shoes',1],['kip','Kappels',1],['tz','Tzitzis',1],['coat','Coats',1],['knit','Hats & gloves',1]];
 // BOOSTS: things to spend money on that help you in the run
 const BOOSTS=[
   {id:'chance',ic:'🛡️',name:'Second chance',desc:'Escape once when caught',price:500,kind:'use'},
@@ -1266,7 +1297,7 @@ const saveBoosts=()=>store.set('rtb-boost',boosts);
 function boostPrice(b){ return b.kind==='lvl'?(boosts[b.id]<b.levels.length?b.levels[boosts[b.id]]:null):(b.kind==='own'&&boosts[b.id]?null:b.price); }
 function boostLabel(b){ const pr=boostPrice(b); if(b.kind==='use') return (boosts[b.id]?'Have '+boosts[b.id]+' · ':'')+fmtMoney(pr);
   if(b.kind==='lvl') return pr==null?'MAX LEVEL':'Level '+boosts[b.id]+'/'+b.levels.length+' · '+fmtMoney(pr); return pr==null?'OWNED':fmtMoney(pr); }
-let look=Object.assign({hair:'brown',skin:'light',bag:'red',shoes:'black',kip:'velvet',tz:'white',coat:'black'},store.get('rtb-look',{}));
+let look=Object.assign({hair:'brown',skin:'light',bag:'red',shoes:'black',kip:'velvet',tz:'white',coat:'black',knit:'red'},store.get('rtb-look',{}));
 let owned=store.get('rtb-owned',[]);
 const ownedKey=(cat,id)=>cat+':'+id;
 const isOwned=(cat,it)=>!it.price||owned.includes(ownedKey(cat,it.id));
@@ -1280,14 +1311,16 @@ function applyLook(){ const m=boy.mats, f=(cat)=>LOOKS[cat].find(i=>i.id===look[
   m.shoe.color.setHex(f('shoes').c);
   const k=f('kip'), kt=kipTexFor(k); m.kip.map=kt; m.kip.color.setHex(kt?0xffffff:k.c); m.kip.needsUpdate=true;
   m.strBlue.color.setHex(f('tz').c);
-  const ct=f('coat'); if(m.coat){ m.coat.color.setHex(ct.c); m.puff.color.setHex(ct.c2); m.knit.color.setHex(ct.knit); } }
+  const ct=f('coat'); if(m.coat){ m.coat.color.setHex(ct.c); m.puff.color.setHex(ct.c2); }
+  const kn=f('knit'); if(m.knit){ if(kn.stripe){ kn._tex=kn._tex||knitStripeTex(kn.stripe[0],kn.stripe[1]); kn._tex.repeat.set(3,1); m.knit.map=kn._tex; m.knitCuff.map=knitCuffTex; m.knit.color.setHex(0xffffff); m.knitCuff.color.set(kn.stripe[0]); }
+    else { m.knit.map=knitRibTex; m.knitCuff.map=knitCuffTex; m.knit.color.setHex(kn.c); m.knitCuff.color.setHex(kn.c); } m.knit.needsUpdate=true; m.bobble.color.setHex(kn.c2); } }
 function updateBank(){ $('bank').textContent=fmtMoney(bank); $('clBank').textContent=fmtMoney(bank); }
 let clTab='hair';
 function renderCloset(){
   $('clTabs').innerHTML=TABS.filter(t=>clMode==='shop'?t[2]:!t[2]).map(t=>`<button type="button" data-tab="${t[0]}" class="${t[0]===clTab?'on':''}">${t[1]}</button>`).join('');
   if(clTab==='boost'){ $('clGrid').innerHTML=BOOSTS.map(b=>{ const pr=boostPrice(b); return `<button type="button" class="item ${pr==null?'worn':''}" data-boost="${b.id}"><span class="ic">${b.ic}</span>${b.name}<small>${b.desc}</small><span class="pr">${boostLabel(b)}</span></button>`; }).join(''); updateBank(); return; }
   $('clGrid').innerHTML=LOOKS[clTab].map(it=>{const own=isOwned(clTab,it), worn=look[clTab]===it.id;
-    const sw='#'+new THREE.Color(it.c).getHexString(), ring=it.ring?`;box-shadow:inset 0 0 0 5px ${sw},inset 0 0 0 8px ${it.ring}`:'';
+    const sw=it.stripe?`repeating-linear-gradient(0deg,${it.stripe[0]} 0 7px,${it.stripe[1]} 7px 14px)`:'#'+new THREE.Color(it.c).getHexString(), ring=it.ring?`;box-shadow:inset 0 0 0 5px ${sw},inset 0 0 0 8px ${it.ring}`:'';
     const pr=worn?'WEARING':own?'WEAR':fmtMoney(it.price);
     return `<button type="button" class="item ${worn?'worn':''} ${own?'':'locked'}" data-id="${it.id}"><span class="sw" style="background:${sw}${ring}"></span>${it.name}<span class="pr">${pr}</span></button>`;}).join('');
   updateBank();
