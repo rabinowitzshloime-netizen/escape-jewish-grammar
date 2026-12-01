@@ -706,19 +706,20 @@ function makeBoy(o){ o=o||{};
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.066,0.125),new THREE.MeshBasicMaterial({color:0x5ad0ff})); scr.position.z=0.007; phone.add(scr);
   phone.position.set(0,-0.62,-0.05); phone.rotation.x=-1.2; phone.visible=false; p.armR.add(phone);
   p.mats.strBlue=strBlue;
-  // winter coat he puts on when it rains or snows: navy padded coat with a zip, pockets and a fluffy collar
-  const coatM=pbr(0x23355e,{roughness:0.85}), coatTrim=pbr(0xf2e6cf,{roughness:1}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.4});
+  // winter coat he puts on when it rains or snows: a black puffer coat, quilted into puffed rectangle panels, with a silver zip
+  const coatM=pbr(0x1b1c21,{roughness:0.55}), puffM=pbr(0x26282f,{roughness:0.45}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.4});
   const coat=new THREE.Group(); coat.visible=false; g.add(coat);
-  const ct=new THREE.Mesh(torsoGeo,coatM); ct.scale.set(1.14,1.04,0.62*1.24); ct.position.y=0.78; coat.add(ct);
-  const cfz=-0.215*0.62*1.24-0.004;
-  const zip=new THREE.Mesh(BOX,zipM); zip.scale.set(0.014,0.52,0.01); zip.position.set(0,1.06,cfz); coat.add(zip);
-  [-1,1].forEach(sd=>{ const pk=new THREE.Mesh(BOX,coatM); pk.scale.set(0.11,0.09,0.02); pk.position.set(sd*0.12,0.9,cfz+0.006); coat.add(pk);
-    const fl=new THREE.Mesh(BOX,zipM); fl.scale.set(0.09,0.012,0.012); fl.position.set(sd*0.12,0.95,cfz-0.006); coat.add(fl); });
-  const col=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.035,8,18),coatTrim); col.rotation.x=Math.PI/2; col.scale.set(1.05,0.75,1); col.position.y=1.4; coat.add(col);
+  const ct=new THREE.Mesh(torsoGeo,coatM); ct.scale.set(1.12,1.12,0.62*1.22); ct.position.y=0.79; coat.add(ct);
+  const cfz=-0.215*0.62*1.22, panel=rbox(0.17,0.1,0.07);
+  for(let r=0;r<6;r++){ const y=0.84+r*0.105, rad=[0.232,0.24,0.255,0.27,0.272,0.235][r]*1.12; // puffed rectangles in rows going round the body
+    for(let k=0;k<10;k++){ const a=(k+(r%2)*0.5)/10*Math.PI*2; const pz=new THREE.Mesh(panel,puffM);
+      pz.position.set(Math.sin(a)*rad,y,Math.cos(a)*rad*0.62*1.22/1.12*1.0); pz.rotation.y=a; coat.add(pz); } }
+  const zip=new THREE.Mesh(BOX,zipM); zip.scale.set(0.016,0.56,0.012); zip.position.set(0,1.06,cfz-0.035); coat.add(zip);
+  const col=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.04,8,18),puffM); col.rotation.x=Math.PI/2; col.scale.set(1.05,0.75,1); col.position.y=1.4; coat.add(col);
   const sleeves=[p.armL,p.armR].map(arm=>{ const sg=new THREE.Group(); sg.visible=false; arm.add(sg);
-    const sl=new THREE.Mesh(sleeveGeo,coatM); sl.scale.set(1.2,1.04,1.2); sl.position.y=-0.25; sg.add(sl);
-    const sh=new THREE.Mesh(new THREE.SphereGeometry(0.088,14,10),coatM); sh.position.y=-0.01; sg.add(sh);
-    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.078,0.078,0.05,14),coatTrim); cuff.position.y=-0.49; sg.add(cuff); return sg; });
+    const sl=new THREE.Mesh(sleeveGeo,coatM); sl.scale.set(1.15,1.04,1.15); sl.position.y=-0.25; sg.add(sl);
+    for(let r=0;r<4;r++){ const ring=new THREE.Mesh(new THREE.TorusGeometry(0.078-r*0.004,0.028,8,16),puffM); ring.rotation.x=Math.PI/2; ring.position.y=-0.08-r*0.12; sg.add(ring); }
+    const sh=new THREE.Mesh(new THREE.SphereGeometry(0.09,14,10),puffM); sh.position.y=-0.01; sg.add(sh); return sg; });
   const setCoat=on=>{ if(coat.visible===on) return; coat.visible=on; sleeves.forEach(s=>s.visible=on); p.tie.visible=!on; };
   return {g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR,tie:p.tie,fr,phone,mats:p.mats,setSad:p.setSad,tear:p.tear,setCoat};
 }
@@ -976,6 +977,20 @@ const snowMat=new THREE.PointsMaterial({size:0.22,map:flakeTex,transparent:true,
 const snow=new THREE.Points(snowGeo,snowMat); snow.frustumCulled=false; snow.visible=false; scene.add(snow);
 const nightSpot=new THREE.SpotLight(0xfff2c8,0,60,0.62,0.45,1); nightSpot.visible=false; scene.add(nightSpot); scene.add(nightSpot.target);
 const boyLight=new THREE.PointLight(0xffe8b8,0,7,1.2); boyLight.visible=false; scene.add(boyLight); // keeps the boy (and the Headmaster right behind him) lit at night
+// snow lying on the road and pavements, and puddles on the road when it rains (they scroll with the road)
+const snowGroundTex=canvasTex(256,1024,(x,w,h)=>{x.fillStyle='#f4f8ff';x.fillRect(0,0,w,h);noise(x,w,h,2500,.35,'#c9d6e8');noise(x,w,h,900,.5,'#ffffff');
+  x.fillStyle='rgba(180,195,215,.35)';[[64,0],[192,0]].forEach(([tx])=>{x.fillRect(tx-10,0,20,h);});},true); snowGroundTex.repeat.set(1,7);
+const snowWalkTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#f6f9ff';x.fillRect(0,0,w,h);noise(x,w,h,900,.35,'#c9d6e8');},true); snowWalkTex.repeat.set(1,56);
+const puddleTex=canvasTex(256,1024,(x,w,h)=>{ [[60,120,46,22],[190,330,58,26],[110,560,40,18],[200,760,50,20],[50,900,44,20],[140,980,30,14]].forEach(([cx,cy,rx,ry])=>{
+    x.fillStyle='rgba(52,84,128,.85)';x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill();
+    x.fillStyle='rgba(160,200,240,.7)';x.beginPath();x.ellipse(cx-rx*0.25,cy-ry*0.25,rx*0.45,ry*0.3,0,0,7);x.fill();
+    x.strokeStyle='rgba(220,240,255,.6)';x.lineWidth=2;x.beginPath();x.ellipse(cx+rx*0.2,cy+ry*0.1,rx*0.3,ry*0.3,0,0,7);x.stroke(); });},true); puddleTex.repeat.set(1,7);
+const snowRoad=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,224),new THREE.MeshLambertMaterial({map:snowGroundTex,transparent:true,opacity:0,depthWrite:false}));
+snowRoad.rotation.x=-Math.PI/2; snowRoad.position.set(0,0.012,-96); snowRoad.visible=false; scene.add(snowRoad);
+const snowWalks=[-1,1].map(sd=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(WALK,224),new THREE.MeshLambertMaterial({map:snowWalkTex,transparent:true,opacity:0,depthWrite:false}));
+  m.rotation.x=-Math.PI/2; m.position.set(sd*(ROAD_HALF+WALK/2),0.172,-96); m.visible=false; scene.add(m); return m; });
+const puddles=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,224),new THREE.MeshLambertMaterial({map:puddleTex,transparent:true,opacity:0,depthWrite:false}));
+puddles.rotation.x=-Math.PI/2; puddles.position.set(0,0.014,-96); puddles.visible=false; scene.add(puddles);
 function updateWeather(dt,now){
   if(state==='play'){ W.timer+=dt; if(W.timer>=30){ W.timer=0; setWeather((W.idx+1)%WEATHERS.length); } }
   if(W.t<1){ W.t=Math.min(1,W.t+dt/3); W.cur=lerpW(W.from,W.to,ease(W.t)); }
@@ -991,6 +1006,8 @@ function updateWeather(dt,now){
   if(nightSpot.visible){ const bp=boy.g.position; nightSpot.position.set(bp.x,6.5,bp.z+4); nightSpot.target.position.set(bp.x,0,bp.z-24); boyLight.position.set(bp.x,3.2,bp.z+1.8); }
   // coat on when it's raining or snowing outside
   if(boy.setCoat&&state!=='home') boy.setCoat(!indoor&&(W.cur.rain>0.5||W.cur.snow>0.5));
+  { const sn=W.cur.snow, rn=W.cur.rain; snowRoad.visible=sn>0.01; snowRoad.material.opacity=0.88*sn; snowWalks.forEach(m=>{m.visible=sn>0.01; m.material.opacity=0.92*sn;});
+    puddles.visible=rn>0.01; puddles.material.opacity=rn; }
   rain.visible=!indoor&&W.cur.rain>0.01; snow.visible=!indoor&&W.cur.snow>0.01;
   rainMat.opacity=0.6*W.cur.rain; snowMat.opacity=0.95*W.cur.snow;
   const drift=speed*dt;
@@ -1567,8 +1584,7 @@ const chemSet=new THREE.Group(); { const top=new THREE.Mesh(BOX,lam(0x2b2f3a)); 
     chemSet.add(f); }); }
 chemSet.position.set(2.3,0,ROOM_Z-1.7); chemSet.rotation.y=-0.3; chemSet.visible=false; scene.add(chemSet);
 // ---------- home: the cosy living room he chills in after each level ----------
-const _rbc={};
-function rbox(w,h,d){ const r=Math.min(0.08,Math.min(w,h,d)*0.45), key=[w,h,d].join(); if(_rbc[key]) return _rbc[key];
+function rbox(w,h,d){ const _rbc=rbox.c||(rbox.c={}); const r=Math.min(0.08,Math.min(w,h,d)*0.45), key=[w,h,d].join(); if(_rbc[key]) return _rbc[key];
   const g=new THREE.BoxGeometry(w,h,d,5,5,5), p=g.attributes.position, n=g.attributes.normal, hw=w/2-r, hh=h/2-r, hd=d/2-r, v=new THREE.Vector3(), c=new THREE.Vector3();
   for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); c.set(Math.max(-hw,Math.min(hw,v.x)),Math.max(-hh,Math.min(hh,v.y)),Math.max(-hd,Math.min(hd,v.z)));
     v.sub(c); if(v.lengthSq()<1e-12) continue; v.normalize(); n.setXYZ(i,v.x,v.y,v.z); v.multiplyScalar(r).add(c); p.setXYZ(i,v.x,v.y,v.z); }
@@ -1845,7 +1861,7 @@ function frame(now){
   const dz=speed*dt;
   if(state==='play') dist+=dz;
 
-  roadTex.offset.y+=dz/8; walkTex.offset.y+=dz/4;
+  roadTex.offset.y+=dz/8; walkTex.offset.y+=dz/4; snowGroundTex.offset.y+=dz/32; puddleTex.offset.y+=dz/32; snowWalkTex.offset.y+=dz/4;
   for(const list of [blds,props,crossings]) for(let i=list.length-1;i>=0;i--){ const m=list[i]; m.position.z+=dz;
     const half=m.scale.z>1?m.scale.z/2:0; if(m.position.z-half>GONE_Z){scene.remove(m);list.splice(i,1);} }
   bCursor[0]+=dz;bCursor[1]+=dz;pCursor[0]+=dz;pCursor[1]+=dz;crossCursor+=dz;
