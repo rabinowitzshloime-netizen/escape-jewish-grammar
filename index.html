@@ -421,7 +421,7 @@ const poleGeo=new THREE.CylinderGeometry(0.08,0.1,4.6,8), armGeo=new THREE.BoxGe
 function makeLamp(s){const g=new THREE.Group();const p=new THREE.Mesh(poleGeo,poleMat);p.position.y=2.3;g.add(p);
   const a=new THREE.Mesh(armGeo,poleMat);a.position.set(-s*0.5,4.55,0);g.add(a);const hd=new THREE.Mesh(headGeo,lampMat);hd.position.set(-s*1.0,4.45,0);g.add(hd);return g;}
 // snow that settles on trees, cars, vans, buses and obstacles when it snows (one shared material, switched on and off with the weather)
-const snowCapMat=lam(0xffffff); snowCapMat.visible=false; const treeCapGeo=new THREE.SphereGeometry(1.32,12,6,0,Math.PI*2,0,Math.PI*0.34);
+const snowCapMat=lam(0xffffff); snowCapMat.visible=false; const snowMoundGeo=(()=>{ const g=new THREE.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI/2), p=g.attributes.position; for(let i=0;i<p.count;i++){ const y=p.getY(i); p.setY(i,y*(0.8+0.25*Math.sin(p.getX(i)*7)*Math.cos(p.getZ(i)*5))); } g.computeVertexNormals(); return g; })(); /* lumpy soft snow mound */ const treeCapGeo=(()=>{ const g=new THREE.SphereGeometry(1.32,16,8,0,Math.PI*2,0,Math.PI*0.36), p=g.attributes.position; for(let i=0;i<p.count;i++){ const k=1+0.05*Math.sin(p.getX(i)*6+p.getZ(i)*4); p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k); } g.computeVertexNormals(); return g; })();
 function makeTree(){const g=new THREE.Group();const t=new THREE.Mesh(trunkGeo,trunkMat);t.position.y=1.3;g.add(t);
   const c=new THREE.Mesh(crownGeo,pick(leafMats));c.position.y=3.3;c.scale.setScalar(0.85+Math.random()*.35);g.add(c);addOutlines(g,1.05);
   const cap=new THREE.Mesh(treeCapGeo,snowCapMat);cap.position.y=3.3;cap.scale.copy(c.scale);cap.userData.noOutline=true;g.add(cap);return g;}
@@ -709,21 +709,33 @@ function makeBoy(o){ o=o||{};
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.066,0.125),new THREE.MeshBasicMaterial({color:0x5ad0ff})); scr.position.z=0.007; phone.add(scr);
   phone.position.set(0,-0.62,-0.05); phone.rotation.x=-1.2; phone.visible=false; p.armR.add(phone);
   p.mats.strBlue=strBlue;
-  // winter coat he puts on when it rains or snows: a black puffer coat, quilted into puffed rectangle panels, with a silver zip
-  const coatM=pbr(0x1b1c21,{roughness:0.55}), puffM=pbr(0x26282f,{roughness:0.45}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.4});
+  // winter coat he puts on when it rains or snows: a black puffer with smooth puffy bands round the body,
+  // a gap down the front for the silver zip, a hood down at the back, and his school-bag straps over the top
+  const coatM=pbr(0x1b1c21,{roughness:0.5}), puffM=pbr(0x25272e,{roughness:0.42}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.35});
   const coat=new THREE.Group(); coat.visible=false; g.add(coat);
-  const ct=new THREE.Mesh(torsoGeo,coatM); ct.scale.set(1.12,1.12,0.62*1.22); ct.position.y=0.79; coat.add(ct);
-  const cfz=-0.215*0.62*1.22, panel=rbox(0.17,0.1,0.07);
-  for(let r=0;r<6;r++){ const y=0.84+r*0.105, rad=[0.232,0.24,0.255,0.27,0.272,0.235][r]*1.12; // puffed rectangles in rows going round the body
-    for(let k=0;k<10;k++){ const a=(k+(r%2)*0.5)/10*Math.PI*2; const pz=new THREE.Mesh(panel,puffM);
-      pz.position.set(Math.sin(a)*rad,y,Math.cos(a)*rad*0.62*1.22/1.12*1.0); pz.rotation.y=a; coat.add(pz); } }
-  const zip=new THREE.Mesh(BOX,zipM); zip.scale.set(0.016,0.56,0.012); zip.position.set(0,1.06,cfz-0.035); coat.add(zip);
-  const col=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.04,8,18),puffM); col.rotation.x=Math.PI/2; col.scale.set(1.05,0.75,1); col.position.y=1.4; coat.add(col);
+  const ct=new THREE.Mesh(torsoGeo,coatM); ct.scale.set(1.17,1.12,0.62*1.28); ct.position.y=0.79; coat.add(ct);
+  const yoke=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),coatM); yoke.scale.set(0.31,0.1,0.19); yoke.position.y=1.37; coat.add(yoke); // covers the shoulders
+  const zr=0.62*1.28/1.17, gap=0.5;
+  [[0.86,0.245],[0.96,0.25],[1.06,0.262],[1.16,0.276],[1.26,0.28]].forEach(([y,R])=>{ R*=1.17;
+    const tg=new THREE.TorusGeometry(R,0.05,10,40,Math.PI*2-gap); tg.rotateZ(Math.PI*1.5+gap/2); tg.rotateX(Math.PI/2);
+    const band=new THREE.Mesh(tg,puffM); band.scale.set(1,0.95,zr); band.position.y=y; coat.add(band);
+    [-1,1].forEach(sd=>{ const t=Math.PI*1.5+sd*gap/2, endCap=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,8),puffM); endCap.scale.set(1,0.95,1); endCap.position.set(R*Math.cos(t),y,R*Math.sin(t)*zr); coat.add(endCap); }); }); // rounded ends either side of the zip
+  const cfz=-0.215*0.62*1.28;
+  const zip=new THREE.Mesh(BOX,zipM); zip.scale.set(0.018,0.6,0.012); zip.position.set(0,1.07,cfz-0.012); coat.add(zip);
+  const pull=new THREE.Mesh(BOX,zipM); pull.scale.set(0.028,0.045,0.014); pull.position.set(0,1.33,cfz-0.02); coat.add(pull);
+  const col=new THREE.Mesh(new THREE.TorusGeometry(0.105,0.04,10,22),puffM); col.rotation.x=Math.PI/2; col.scale.set(1.05,0.8,1.2); col.position.y=1.43; coat.add(col);
+  const hood=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,10,0,Math.PI*2,0,Math.PI*0.55),coatM); hood.scale.set(1.15,0.7,0.8); hood.rotation.x=-1.9; hood.position.set(0,1.45,0.15); coat.add(hood);
+  const hoodRim=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.03,8,20),puffM); hoodRim.scale.set(1.1,0.8,1); hoodRim.rotation.x=-0.35; hoodRim.position.set(0,1.5,0.1); coat.add(hoodRim);
+  // bag straps sit on top of the coat
+  if(p.mats.pack){ [-1,1].forEach(sd=>{ const st=new THREE.Mesh(BOX,p.mats.pack); st.scale.set(0.05,0.42,0.016); st.position.set(sd*0.13,1.16,cfz-0.06); st.rotation.z=sd*0.08; coat.add(st);
+    const top=new THREE.Mesh(BOX,p.mats.pack); top.scale.set(0.05,0.016,0.34); top.position.set(sd*0.14,1.44,0.0); coat.add(top); }); }
   const sleeves=[p.armL,p.armR].map(arm=>{ const sg=new THREE.Group(); sg.visible=false; arm.add(sg);
-    const sl=new THREE.Mesh(sleeveGeo,coatM); sl.scale.set(1.15,1.04,1.15); sl.position.y=-0.25; sg.add(sl);
-    for(let r=0;r<4;r++){ const ring=new THREE.Mesh(new THREE.TorusGeometry(0.078-r*0.004,0.028,8,16),puffM); ring.rotation.x=Math.PI/2; ring.position.y=-0.08-r*0.12; sg.add(ring); }
-    const sh=new THREE.Mesh(new THREE.SphereGeometry(0.09,14,10),puffM); sh.position.y=-0.01; sg.add(sh); return sg; });
-  const setCoat=on=>{ if(coat.visible===on) return; coat.visible=on; sleeves.forEach(s=>s.visible=on); p.tie.visible=!on; };
+    const sl=new THREE.Mesh(sleeveGeo,coatM); sl.scale.set(1.18,1.05,1.18); sl.position.y=-0.25; sg.add(sl);
+    for(let r=0;r<4;r++){ const ring=new THREE.Mesh(new THREE.TorusGeometry(0.083-r*0.004,0.03,10,18),puffM); ring.rotation.x=Math.PI/2; ring.position.y=-0.1-r*0.115; sg.add(ring); }
+    const sh=new THREE.Mesh(new THREE.SphereGeometry(0.098,16,12),coatM); sh.position.y=-0.01; sg.add(sh); return sg; });
+  const packParts=[]; g.children.forEach(c=>{ if(c.isMesh&&(c.material===p.mats.pack||c.material===p.mats.pocket)&&c.position.z>0.1) packParts.push([c,c.position.z]); });
+  const setCoat=on=>{ if(coat.visible===on) return; coat.visible=on; sleeves.forEach(s=>s.visible=on); p.tie.visible=!on;
+    packParts.forEach(([c,z0])=>c.position.z=z0+(on?0.08:0)); };
   return {g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR,tie:p.tie,fr,phone,mats:p.mats,setSad:p.setSad,tear:p.tear,setCoat};
 }
 function makeHeadmaster(){
@@ -981,13 +993,22 @@ const snow=new THREE.Points(snowGeo,snowMat); snow.frustumCulled=false; snow.vis
 const nightSpot=new THREE.SpotLight(0xfff2c8,0,60,0.62,0.45,1); nightSpot.visible=false; scene.add(nightSpot); scene.add(nightSpot.target);
 const boyLight=new THREE.PointLight(0xffe8b8,0,7,1.2); boyLight.visible=false; scene.add(boyLight); // keeps the boy (and the Headmaster right behind him) lit at night
 // snow lying on the road and pavements, and puddles on the road when it rains (they scroll with the road)
-const snowGroundTex=canvasTex(256,1024,(x,w,h)=>{x.fillStyle='#f4f8ff';x.fillRect(0,0,w,h);noise(x,w,h,2500,.35,'#c9d6e8');noise(x,w,h,900,.5,'#ffffff');
-  x.fillStyle='rgba(180,195,215,.35)';[[64,0],[192,0]].forEach(([tx])=>{x.fillRect(tx-10,0,20,h);});},true); snowGroundTex.repeat.set(1,7);
-const snowWalkTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#f6f9ff';x.fillRect(0,0,w,h);noise(x,w,h,900,.35,'#c9d6e8');},true); snowWalkTex.repeat.set(1,56);
-const puddleTex=canvasTex(256,1024,(x,w,h)=>{ [[60,120,46,22],[190,330,58,26],[110,560,40,18],[200,760,50,20],[50,900,44,20],[140,980,30,14]].forEach(([cx,cy,rx,ry])=>{
-    x.fillStyle='rgba(52,84,128,.85)';x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill();
-    x.fillStyle='rgba(160,200,240,.7)';x.beginPath();x.ellipse(cx-rx*0.25,cy-ry*0.25,rx*0.45,ry*0.3,0,0,7);x.fill();
-    x.strokeStyle='rgba(220,240,255,.6)';x.lineWidth=2;x.beginPath();x.ellipse(cx+rx*0.2,cy+ry*0.1,rx*0.3,ry*0.3,0,0,7);x.stroke(); });},true); puddleTex.repeat.set(1,7);
+const snowGroundTex=canvasTex(256,1024,(x,w,h)=>{x.fillStyle='#f2f6fc';x.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){const cx=Math.random()*w,cy=Math.random()*h,r=20+Math.random()*50,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,Math.random()<.5?'rgba(200,214,235,.35)':'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2);}
+  noise(x,w,h,2200,.25,'#b9c8de');
+  const u=v=>(v+ROAD_HALF)/(ROAD_HALF*2)*w; [-2.4,0,2.4].forEach(l=>[-0.55,0.55].forEach(o=>{ // tyre tracks, a bit wobbly, slushy grey showing through
+    x.strokeStyle='rgba(120,130,150,.45)';x.lineWidth=12;x.beginPath();for(let y=0;y<=h;y+=16){const xx=u(l+o)+Math.sin(y/90+l)*3;y?x.lineTo(xx,y):x.moveTo(xx,y);}x.stroke();
+    x.strokeStyle='rgba(150,160,178,.35)';x.lineWidth=5;x.stroke(); }));},true); snowGroundTex.repeat.set(1,7);
+const snowWalkTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#f5f8fd';x.fillRect(0,0,w,h);
+  for(let i=0;i<14;i++){const cx=Math.random()*w,cy=Math.random()*h,r=18+Math.random()*40,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,'rgba(205,218,238,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2);}
+  noise(x,w,h,700,.25,'#c3d0e3'); for(let i=0;i<6;i++){x.fillStyle='rgba(170,185,205,.35)';x.beginPath();x.ellipse(60+Math.random()*140,Math.random()*h,6,9,0,0,7);x.fill();} },true); snowWalkTex.repeat.set(1,56);
+const puddleTex=canvasTex(256,1024,(x,w,h)=>{ x.fillStyle='rgba(18,26,40,.22)';x.fillRect(0,0,w,h); // the whole road looks wet and darker
+  const blob=(cx,cy,sz)=>{ for(let k=0;k<6;k++){ const ox=cx+(Math.random()-.5)*sz*1.4, oy=cy+(Math.random()-.5)*sz*0.8, r=sz*(0.45+Math.random()*0.4);
+      const g=x.createRadialGradient(ox,oy,r*0.35,ox,oy,r); g.addColorStop(0,'rgba(58,80,112,.75)'); g.addColorStop(0.8,'rgba(58,80,112,.55)'); g.addColorStop(1,'rgba(58,80,112,0)');
+      x.fillStyle=g; x.beginPath(); x.ellipse(ox,oy,r,r*0.55,0,0,7); x.fill(); }
+    const s=x.createLinearGradient(cx-sz,cy-sz*0.3,cx+sz,cy+sz*0.3); s.addColorStop(0,'rgba(190,215,240,0)'); s.addColorStop(0.5,'rgba(190,215,240,.35)'); s.addColorStop(1,'rgba(190,215,240,0)');
+    x.fillStyle=s; x.beginPath(); x.ellipse(cx,cy,sz*0.8,sz*0.22,-0.15,0,7); x.fill(); };
+  [[60,110,40],[190,320,52],[110,560,34],[205,760,44],[48,900,38],[150,990,24],[230,520,22]].forEach(([a,b,c])=>blob(a,b,c)); },true); puddleTex.repeat.set(1,7);
 const snowRoad=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,224),new THREE.MeshLambertMaterial({map:snowGroundTex,transparent:true,opacity:0,depthWrite:false}));
 snowRoad.rotation.x=-Math.PI/2; snowRoad.position.set(0,0.012,-96); snowRoad.visible=false; scene.add(snowRoad);
 const snowWalks=[-1,1].map(sd=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(WALK,224),new THREE.MeshLambertMaterial({map:snowWalkTex,transparent:true,opacity:0,depthWrite:false}));
@@ -1055,7 +1076,7 @@ function fillScenery(){
 function addObstacle(kind,lane,z){
   const d=OB[kind], m=d.make(); m.position.set(LANES[lane],0,z-d.len/2); scene.add(m);
   if(kind!=='cones'){ m.updateMatrixWorld(true); const bb=new THREE.Box3().setFromObject(m), sz=bb.getSize(new THREE.Vector3()), top=m.worldToLocal(new THREE.Vector3((bb.min.x+bb.max.x)/2,bb.max.y+0.04,(bb.min.z+bb.max.z)/2));
-    const cap=new THREE.Mesh(rbox(Math.max(0.2,sz.x*0.94),0.12,Math.max(0.2,sz.z*0.94)),snowCapMat); cap.position.copy(top); cap.rotation.y=-m.rotation.y; m.add(cap); } // snow on top
+    const cap=new THREE.Mesh(snowMoundGeo,snowCapMat); cap.scale.set(Math.max(0.12,sz.x*0.5),0.16,Math.max(0.12,sz.z*0.5)); top.y-=0.06; cap.position.copy(top); cap.rotation.y=-m.rotation.y; m.add(cap); } // snow on top
   obstacles.push({kind,cat:d.cat,lane,x:LANES[lane],len:d.len,h:d.h,bottom:d.bottom,m,was:false,passed:false});
 }
 function addCoin(x,y,z){const m=new THREE.Mesh(coinGeo,coinMat);const r=new THREE.Mesh(coinGeo,coinRimMat);r.scale.setScalar(1.12);m.add(r);m.position.set(x,y,z);scene.add(m);coins.push({m,rug:false});}
