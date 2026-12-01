@@ -35,6 +35,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
 #homeCap b{display:block;font-family:var(--logo);font-size:clamp(36px,9vw,64px);color:#7ee35c;-webkit-text-stroke:5px #1d5a0e;paint-order:stroke fill;text-shadow:0 6px 0 rgba(0,0,0,.25);transform:rotate(-3deg)}
 #homeCap span{display:inline-block;margin-top:6px;font-family:var(--chunky);font-size:clamp(16px,4.5vw,24px);color:#fff;background:#14213d;border:3px solid #fff;border-radius:12px;padding:4px 14px}
 #homeCap small{display:block;margin-top:8px;font:800 12px Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+#lens{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#lens i{position:absolute;border-radius:50%;display:block}
+#lens .drp{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95) 0 12%,rgba(220,235,255,.5) 22%,rgba(170,200,240,.3) 60%,rgba(255,255,255,.7) 72%,rgba(255,255,255,0) 77%);
+  box-shadow:inset 0 -3px 6px rgba(40,60,100,.35),0 2px 6px rgba(0,0,0,.15);animation:drp 1.8s ease-in forwards}
+#lens .flk{background:radial-gradient(circle,rgba(255,255,255,.95) 0 35%,rgba(255,255,255,.5) 55%,rgba(255,255,255,0) 72%);animation:flk 2.4s ease-out forwards}
+@keyframes drp{0%{opacity:0;transform:scale(.4)}10%{opacity:1;transform:scale(1)}70%{opacity:.9;transform:translateY(40px) scaleY(1.15)}100%{opacity:0;transform:translateY(90px) scaleY(1.3)}}
+@keyframes flk{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1)}75%{opacity:.85}100%{opacity:0;transform:scale(.7)}}
 #lvlBanner{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:30;text-align:center;pointer-events:none;animation:lvlPop 2.8s ease-out forwards}
 #lvlBanner b{display:block;font-family:var(--logo);font-size:clamp(44px,12vw,84px);color:#ffd23f;-webkit-text-stroke:5px #6d28d9;paint-order:stroke fill;text-shadow:0 6px 0 rgba(0,0,0,.25);transform:rotate(-4deg)}
 #lvlBanner span{display:inline-block;margin-top:6px;font-family:var(--chunky);font-size:clamp(16px,4.5vw,24px);color:#fff;background:#6d28d9;border:3px solid #fff;border-radius:12px;padding:4px 14px}
@@ -182,6 +189,7 @@ body.pc .howPhone,body:not(.pc) .howPC{display:none}
 <button id="sellBtn" type="button" aria-label="Sell your sweets for money" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="#ffd23f" stroke="#8a5200" stroke-width="2"/><text x="12" y="17" text-anchor="middle" font-size="10" font-weight="900" fill="#8a5200">£</text></svg><b id="sellLbl">SELL 0</b><span class="kb">G</span></button>
 <button id="phoneBtn" type="button" aria-label="Use your phone for a speed boost" hidden><span class="ring"></span><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3" fill="#14213d"/><rect x="7.6" y="4.5" width="8.8" height="13.5" rx="1" fill="#5ad0ff"/><circle cx="12" cy="20" r="1" fill="#fff"/></svg><b id="phoneLbl">PHONE</b><span class="kb">F</span></button>
 <div id="keyHelp" class="kb" hidden><kbd>&larr;</kbd><kbd>&rarr;</kbd> move &nbsp; <kbd>&uarr;</kbd> jump &nbsp; <kbd>&darr;</kbd> slide &nbsp; <kbd>F</kbd> phone &nbsp; <kbd>G</kbd> sell &nbsp; <kbd>P</kbd> pause</div>
+<div id="lens" aria-hidden="true"></div>
 <div id="toast" class="outline"></div>
 <div id="banner"></div>
 
@@ -711,7 +719,7 @@ function makeBoy(o){ o=o||{};
   p.mats.strBlue=strBlue;
   // winter coat he puts on when it rains or snows: a black puffer with smooth puffy bands round the body,
   // a gap down the front for the silver zip, a hood down at the back, and his school-bag straps over the top
-  const coatM=pbr(0x1b1c21,{roughness:0.5}), puffM=pbr(0x25272e,{roughness:0.42}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.35});
+  const coatM=pbr(0x1b1c21,{roughness:0.5}), puffM=pbr(0x25272e,{roughness:0.42}), knitM=pbr(0xc0392b,{roughness:1}), zipM=pbr(0xc9c9c9,{metalness:0.6,roughness:0.35});
   const coat=new THREE.Group(); coat.visible=false; g.add(coat);
   const ct=new THREE.Mesh(torsoGeo,coatM); ct.scale.set(1.17,1.12,0.62*1.28); ct.position.y=0.79; coat.add(ct);
   const yoke=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),coatM); yoke.scale.set(0.31,0.1,0.19); yoke.position.y=1.37; coat.add(yoke); // covers the shoulders
@@ -734,8 +742,24 @@ function makeBoy(o){ o=o||{};
     for(let r=0;r<6;r++){ const ring=new THREE.Mesh(new THREE.TorusGeometry(0.086-r*0.004,0.032,10,18),puffM); ring.rotation.x=Math.PI/2; ring.position.y=-0.04-r*0.088; sg.add(ring); } // puffs all the way down the arm
     const sh=new THREE.Mesh(new THREE.SphereGeometry(0.098,16,12),coatM); sh.position.y=-0.01; sg.add(sh);
     [0,Math.PI/2].forEach(a=>{ const sr=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.032,10,18,Math.PI),puffM); sr.rotation.y=a; sr.position.y=0.0; sg.add(sr); }); return sg; }); // puffy shoulder
+  // hood up (rain): a puffy hood round his head with the face opening at the front
+  const hoodUp=new THREE.Group(); hoodUp.visible=false; p.head.add(hoodUp);
+  { const hg=new THREE.SphereGeometry(0.215,26,16,0,Math.PI*2,0,Math.PI*0.68); hg.rotateX(1.0); const hu=new THREE.Mesh(hg,coatM); hu.material.side=THREE.DoubleSide; hu.scale.set(1.06,1.1,1.08); hu.position.set(0,0.015,0.012); hoodUp.add(hu);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(0.19,0.032,10,28),puffM); rim.rotation.x=2.57; rim.position.set(0,0.015-0.115*0.54,0.012-0.115*0.84); rim.scale.set(1.06,1.12,1); hoodUp.add(rim); }
+  // woolly hat with a bobble (snow)
+  const hat=new THREE.Group(); hat.visible=false; p.head.add(hat);
+  { const hb=new THREE.Mesh(new THREE.SphereGeometry(0.205,24,12,0,Math.PI*2,0,Math.PI*0.5),knitM); hb.scale.set(1.02,1.12,1.06); hb.position.y=0.07; hat.add(hb);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(0.212,0.212,0.06,24,1,true),knitM); band.material.side=THREE.DoubleSide; band.scale.set(1.02,1,1.06); band.position.y=0.085; hat.add(band);
+    const bob=new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10),pbr(0xffffff,{roughness:1})); bob.position.y=0.31; hat.add(bob); hat.rotation.x=-0.12; }
+  // gloves (snow)
+  const gloves=[p.armL,p.armR].map(arm=>{ const gl=new THREE.Group(); gl.visible=false; arm.add(gl);
+    const hnd=new THREE.Mesh(new THREE.SphereGeometry(0.056,12,10),knitM); hnd.scale.set(0.85,1.25,0.72); hnd.position.y=-0.585; gl.add(hnd);
+    const cf=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.05,12),knitM); cf.position.y=-0.525; gl.add(cf); return gl; });
+  p.mats.coat=coatM; p.mats.puff=puffM; p.mats.knit=knitM;
   const packParts=[]; g.children.forEach(c=>{ if(c.isMesh&&(c.material===p.mats.pack||c.material===p.mats.pocket)&&c.position.z>0.1) packParts.push([c,c.position.z]); });
-  const setCoat=on=>{ if(coat.visible===on) return; coat.visible=on; sleeves.forEach(s=>s.visible=on); p.tie.visible=!on;
+  const setCoat=(on,mode)=>{ mode=on?(mode||''):''; // mode: 'rain' = hood up, 'snow' = hat and gloves
+    const hu=mode==='rain', ht=mode==='snow'; hoodUp.visible=hu; hood.visible=!hu; hoodRim.visible=!hu; hat.visible=ht; gloves.forEach(gl=>gl.visible=ht);
+    if(coat.visible===on) return; coat.visible=on; sleeves.forEach(s=>s.visible=on); p.tie.visible=!on;
     packParts.forEach(([c,z0])=>c.position.z=z0+(on?0.08:0)); };
   return {g,legL:p.legL,legR:p.legR,armL:p.armL,armR:p.armR,tie:p.tie,fr,phone,mats:p.mats,setSad:p.setSad,tear:p.tear,setCoat};
 }
@@ -1016,6 +1040,13 @@ const snowWalks=[-1,1].map(sd=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(
   m.rotation.x=-Math.PI/2; m.position.set(sd*(ROAD_HALF+WALK/2),0.172,-96); m.visible=false; scene.add(m); return m; });
 const puddles=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,224),new THREE.MeshLambertMaterial({map:puddleTex,transparent:true,opacity:0,depthWrite:false}));
 puddles.rotation.x=-Math.PI/2; puddles.position.set(0,0.014,-96); puddles.visible=false; scene.add(puddles);
+// rain drops and snowflakes that land on the screen now and then
+let lensT=0;
+function lensFx(dt,indoor){ const on=state==='play'&&!paused&&!indoor, rn=W.cur.rain, sn=W.cur.snow, box=$('lens'); if(!box) return;
+  if(!on||(rn<0.5&&sn<0.5)) return; lensT-=dt; if(lensT>0||box.childElementCount>10) return; lensT=0.15+Math.random()*0.4;
+  const d=document.createElement('i'), snowy=sn>0.5, sz=snowy?14+Math.random()*22:26+Math.random()*40;
+  d.className=snowy?'flk':'drp'; d.style.width=d.style.height=sz+'px'; d.style.left=(Math.random()*96)+'%'; d.style.top=(Math.random()*85)+'%';
+  d.addEventListener('animationend',()=>d.remove()); box.appendChild(d); }
 function updateWeather(dt,now){
   if(state==='play'){ W.timer+=dt; if(W.timer>=30){ W.timer=0; setWeather((W.idx+1)%WEATHERS.length); } }
   if(W.t<1){ W.t=Math.min(1,W.t+dt/3); W.cur=lerpW(W.from,W.to,ease(W.t)); }
@@ -1030,7 +1061,9 @@ function updateWeather(dt,now){
   nightSpot.intensity=2.2*nf; nightSpot.visible=boyLight.visible=nf>0.01; boyLight.intensity=1.6*nf;
   if(nightSpot.visible){ const bp=boy.g.position; nightSpot.position.set(bp.x,6.5,bp.z+4); nightSpot.target.position.set(bp.x,0,bp.z-24); boyLight.position.set(bp.x,3.2,bp.z+1.8); }
   // coat on when it's raining or snowing outside
-  if(boy.setCoat&&state!=='home') boy.setCoat(!indoor&&(W.cur.rain>0.5||W.cur.snow>0.5));
+  if(boy.setCoat&&state!=='home'){ const wet=!indoor&&(W.cur.rain>0.5||W.cur.snow>0.5), shopCoat=state==='closet'&&clTab==='coat';
+    boy.setCoat(wet||shopCoat, shopCoat?'':(W.cur.snow>0.5?'snow':'rain')); }
+  lensFx(dt,indoor);
   { const sn=W.cur.snow, rn=W.cur.rain; snowRoad.visible=sn>0.01; snowRoad.material.opacity=0.88*sn; snowWalks.forEach(m=>{m.visible=sn>0.01; m.material.opacity=0.92*sn;});
     puddles.visible=rn>0.01; puddles.material.opacity=rn; snowCapMat.visible=sn>0.5; }
   rain.visible=!indoor&&W.cur.rain>0.01; snow.visible=!indoor&&W.cur.snow>0.01;
@@ -1214,8 +1247,12 @@ const LOOKS={
   kip:[{id:'velvet',name:'Black velvet',c:0x16161a,price:0},{id:'navy',name:'Navy knitted',c:0x1e3a8a,ring:'#ffffff',price:300},{id:'white',name:'White knitted',c:0xf8fafc,ring:'#2563eb',price:300},
        {id:'suede',name:'Brown suede',c:0x8b5a2b,price:400},{id:'gold',name:'Gold kappel',c:0xffd23f,price:1500}],
   tz:[{id:'white',name:'White',c:0xffffff,price:0},{id:'techeiles',name:'Techeiles',c:0x1d4ed8,price:500}],
+  coat:[{id:'black',name:'Black puffer',c:0x1b1c21,c2:0x25272e,knit:0xc0392b,price:0},{id:'navy',name:'Navy puffer',c:0x1c2c52,c2:0x24396a,knit:0xe5e7eb,price:400},
+        {id:'red',name:'Red puffer',c:0xb91c1c,c2:0xd32f2f,knit:0x1f2937,price:500},{id:'green',name:'Green puffer',c:0x166534,c2:0x1f7a42,knit:0xfacc15,price:500},
+        {id:'purple',name:'Purple puffer',c:0x5b21b6,c2:0x6d32cc,knit:0xf9a8d4,price:600},{id:'white',name:'White puffer',c:0xe5e7eb,c2:0xf3f4f6,knit:0x2563eb,price:800},
+        {id:'gold',name:'Gold puffer',c:0xd4a017,c2:0xf1c232,knit:0x1f2937,price:1500}],
 };
-const TABS=[['hair','Hair',0],['skin','Skin',0],['boost','Boosts',1],['bag','Bags',1],['shoes','Shoes',1],['kip','Kappels',1],['tz','Tzitzis',1]];
+const TABS=[['hair','Hair',0],['skin','Skin',0],['boost','Boosts',1],['bag','Bags',1],['shoes','Shoes',1],['kip','Kappels',1],['tz','Tzitzis',1],['coat','Coats',1]];
 // BOOSTS: things to spend money on that help you in the run
 const BOOSTS=[
   {id:'chance',ic:'🛡️',name:'Second chance',desc:'Escape once when caught',price:500,kind:'use'},
@@ -1229,7 +1266,7 @@ const saveBoosts=()=>store.set('rtb-boost',boosts);
 function boostPrice(b){ return b.kind==='lvl'?(boosts[b.id]<b.levels.length?b.levels[boosts[b.id]]:null):(b.kind==='own'&&boosts[b.id]?null:b.price); }
 function boostLabel(b){ const pr=boostPrice(b); if(b.kind==='use') return (boosts[b.id]?'Have '+boosts[b.id]+' · ':'')+fmtMoney(pr);
   if(b.kind==='lvl') return pr==null?'MAX LEVEL':'Level '+boosts[b.id]+'/'+b.levels.length+' · '+fmtMoney(pr); return pr==null?'OWNED':fmtMoney(pr); }
-let look=Object.assign({hair:'brown',skin:'light',bag:'red',shoes:'black',kip:'velvet',tz:'white'},store.get('rtb-look',{}));
+let look=Object.assign({hair:'brown',skin:'light',bag:'red',shoes:'black',kip:'velvet',tz:'white',coat:'black'},store.get('rtb-look',{}));
 let owned=store.get('rtb-owned',[]);
 const ownedKey=(cat,id)=>cat+':'+id;
 const isOwned=(cat,it)=>!it.price||owned.includes(ownedKey(cat,it.id));
@@ -1242,7 +1279,8 @@ function applyLook(){ const m=boy.mats, f=(cat)=>LOOKS[cat].find(i=>i.id===look[
   const b=f('bag'); m.pack.color.setHex(b.c); m.pocket.color.setHex(b.c2);
   m.shoe.color.setHex(f('shoes').c);
   const k=f('kip'), kt=kipTexFor(k); m.kip.map=kt; m.kip.color.setHex(kt?0xffffff:k.c); m.kip.needsUpdate=true;
-  m.strBlue.color.setHex(f('tz').c); }
+  m.strBlue.color.setHex(f('tz').c);
+  const ct=f('coat'); if(m.coat){ m.coat.color.setHex(ct.c); m.puff.color.setHex(ct.c2); m.knit.color.setHex(ct.knit); } }
 function updateBank(){ $('bank').textContent=fmtMoney(bank); $('clBank').textContent=fmtMoney(bank); }
 let clTab='hair';
 function renderCloset(){
