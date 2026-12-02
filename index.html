@@ -1149,7 +1149,7 @@ function lensFx(dt,indoor){ const on=state==='play'&&!paused&&!indoor, rn=W.cur.
   const snowy=sn>0.5, L=Math.random()*96, T=Math.random()*80;
   const put=(cls,css)=>{ const d=document.createElement('i'); d.className=cls; d.style.left=L+'%'; d.style.top=T+'%'; for(const k in css){ if(k[0]==='-') d.style.setProperty(k,css[k]); else d.style[k]=css[k]; } d.addEventListener('animationend',()=>d.remove()); box.appendChild(d); return d; };
   const blob=()=>{ const r=()=>30+Math.random()*40|0; return `${r()}% ${r()}% ${r()}% ${r()}% / ${r()}% ${r()}% ${r()}% ${r()}%`; }; // never a perfect circle
-  if(snowy){ const sz=10+Math.random()*16; put('flk',{width:sz+'px',height:sz+'px'}); put('mlt',{width:sz*1.1+'px',height:sz+'px',borderRadius:blob()}); }
+  if(snowy){ const sz=20+Math.random()*24; put('flk',{width:sz+'px',height:sz+'px'}); put('mlt',{width:sz*1.1+'px',height:sz+'px',borderRadius:blob()}); }
   else { const w=10+Math.random()*18, h=w*(1.05+Math.random()*0.4), fall=Math.random()<0.6?60+Math.random()*160:0, t=(1.8+Math.random()*1.4)+'s';
     put('drp',{width:w+'px',height:h+'px',borderRadius:blob(),'--fall':fall+'px','--t':t});
     if(fall) put('trl',{width:Math.max(2,w*0.35)+'px',height:fall+'px',marginLeft:(w*0.32)+'px',marginTop:(h*0.5)+'px','--t':t});
