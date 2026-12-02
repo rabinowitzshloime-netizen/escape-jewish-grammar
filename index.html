@@ -622,7 +622,7 @@ const OB={barrier:{make:makeBarrier,cat:'low',len:0.5,h:1.0},cones:{make:makeCon
   car:{make:makeCar,cat:'solid',len:4.2,h:1.62},van:{make:makeVan,cat:'solid',len:6.4,h:2.6},bus:{make:makeBus,cat:'solid',len:10.5,h:4.5}};
 const LOWS=['barrier','cones','bins'], HIGHS=['sign','banner','scaffold'];
 
-// coins = chocolate gelt; rugelach = magnet
+// coins = chocolate gelt; red horseshoe = magnet
 const coinGeo=new THREE.CylinderGeometry(0.38,0.38,0.1,22); coinGeo.rotateX(Math.PI/2);
 const coinMat=new THREE.MeshPhongMaterial({color:0xffcc1a,emissive:0x7a5200,specular:0xffffff,shininess:100});
 const coinRimMat=new THREE.MeshBasicMaterial({color:0x8a5200,side:THREE.BackSide});
@@ -646,10 +646,16 @@ const tieTex=canvasTex(64,256,(x,w,h)=>{x.fillStyle='#2f7bea';x.fillRect(0,0,w,h
 function lathe(profile,seg){ return new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(Math.max(0.0001,r),y)),seg||24); }
 const torsoGeo=lathe([[0,0],[0.2,0],[0.205,0.08],[0.215,0.24],[0.235,0.38],[0.25,0.46],[0.235,0.52],[0.16,0.56],[0.07,0.58],[0,0.585]],26);
 const hipGeo=lathe([[0,0],[0.17,0],[0.195,0.05],[0.205,0.12],[0,0.13]],22);
-const thighGeo=new THREE.CylinderGeometry(0.088,0.07,0.74,14);
-const sleeveGeo=new THREE.CylinderGeometry(0.072,0.058,0.5,14);
+// legs with real shape: full thigh, narrower knee, calf, slim ankle
+const thighGeo=lathe([[0,-0.37],[0.05,-0.37],[0.054,-0.3],[0.066,-0.17],[0.07,-0.1],[0.064,-0.02],[0.068,0.06],[0.082,0.2],[0.09,0.32],[0.08,0.37],[0,0.37]],18);
+// sleeves follow the arm: shoulder, slimmer elbow, forearm, wrist
+const sleeveGeo=lathe([[0,-0.25],[0.056,-0.25],[0.06,-0.15],[0.062,-0.07],[0.058,0.0],[0.064,0.08],[0.07,0.18],[0.073,0.25],[0,0.25]],16);
 const cuffGeo=new THREE.CylinderGeometry(0.061,0.061,0.05,14);
-const handGeo2=new THREE.SphereGeometry(0.058,14,10);
+const handGeo2=rbox(0.036,0.085,0.075,0.017), fingerGeo=new THREE.CylinderGeometry(0.0105,0.0095,0.058,8), tipGeo=new THREE.SphereGeometry(0.0098,8,6), thumbGeo=new THREE.CylinderGeometry(0.0115,0.0105,0.05,8);
+// a proper hand: palm, four slightly curled fingers and a thumb
+function addFingers(palm,mat,s){ for(let i=0;i<4;i++){ const f=new THREE.Group(); f.position.set(0,-0.04,-0.027+i*0.018); f.rotation.x=0; f.rotation.z=s*(0.25+i*0.04); palm.add(f);
+    const L=i===0||i===3?0.85:1; const a=new THREE.Mesh(fingerGeo,mat); a.scale.y=L; a.position.y=-0.027*L; f.add(a); const t=new THREE.Mesh(tipGeo,mat); t.position.y=-0.056*L; f.add(t); }
+  const tg=new THREE.Group(); tg.position.set(-s*0.01,-0.005,-0.036); tg.rotation.set(-0.6,0,s*0.35); palm.add(tg); const th=new THREE.Mesh(thumbGeo,mat); th.position.y=-0.022; tg.add(th); const tt=new THREE.Mesh(tipGeo,mat); tt.position.y=-0.045; tg.add(tt); }
 // hair strands texture (grey, tinted by the hair colour)
 const hairTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#d8d8d8';x.fillRect(0,0,w,h);
   for(let i=0;i<900;i++){const px=Math.random()*w, l=20+Math.random()*60, py=Math.random()*h; const v=150+Math.random()*105|0;
@@ -683,7 +689,7 @@ const pHeadGeo=(()=>{const gq=new THREE.SphereGeometry(0.155,32,24),pa=gq.attrib
     else { y*=1.08; }
     pa.setXYZ(i,x*0.93,y,z);}
   gq.computeVertexNormals(); return gq;})();
-const eyeGeo=new THREE.SphereGeometry(0.028,18,14), irisGeo=new THREE.SphereGeometry(0.0165,14,10), pupilGeo=new THREE.SphereGeometry(0.0085,10,8);
+const lidGeo=(()=>{const gg=new THREE.SphereGeometry(0.0285,18,8,0,Math.PI*2,0,Math.PI*0.36); gg.rotateX(0.1); return gg;})(), eyeGeo=new THREE.SphereGeometry(0.028,18,14), irisGeo=new THREE.SphereGeometry(0.0165,14,10), pupilGeo=new THREE.SphereGeometry(0.0085,10,8);
 const eyeWhite=pbr(0xf8f8f4,{roughness:0.3}), irisMat=pbr(0x5a3a1e,{roughness:0.3}), pupilMat=pbr(0x050505,{roughness:0.2});
 function makeShoe(mat){ const s=new THREE.Group();
   const up=new THREE.Mesh(new THREE.SphereGeometry(0.1,18,12,0,Math.PI*2,0,Math.PI*0.5),mat);up.scale.set(0.62,0.62,1.35);up.position.set(0,0,-0.045);s.add(up);
@@ -731,8 +737,8 @@ function makePerson(o){
     const sl=new THREE.Mesh(sleeveGeo,body);sl.position.y=-0.25;p.add(sl);
     const sh=new THREE.Mesh(new THREE.SphereGeometry(0.073,14,10),body);sh.position.y=-0.01;p.add(sh);
     const cf=new THREE.Mesh(cuffGeo,o.jacket?shirt:shirt);cf.position.y=-0.5;p.add(cf);
-    const h=new THREE.Mesh(handGeo2,skin);h.scale.set(0.75,1.25,0.55);h.position.y=-0.58;p.add(h);
-    const th=new THREE.Mesh(new THREE.SphereGeometry(0.022,8,6),skin);th.scale.set(1,1.7,1);th.position.set(-s*0.035,-0.56,-0.025);p.add(th);
+    const h=new THREE.Mesh(handGeo2,skin);h.scale.set(1.45,1.25,1.25);h.position.y=-0.57;p.add(h); addFingers(h,skin,s);
+    const th=new THREE.Mesh(new THREE.SphereGeometry(0.001,4,3),skin);th.visible=false;p.add(th); // (old thumb kept as a placeholder)
     return p;};
   const armL=mkArm(-1), armR=mkArm(1);
   // head
@@ -743,9 +749,11 @@ function makePerson(o){
     const ey=new THREE.Mesh(eyeGeo,eyeWhite);ey.scale.set(1,0.95,0.6);ey.position.set(s*0.052,0.012,-0.13);head.add(ey);
     const ir=new THREE.Mesh(irisGeo,o.eye?pbr(o.eye,{roughness:0.3}):irisMat);ir.position.set(s*0.052,0.01,-0.147);ir.scale.z=0.5;head.add(ir);
     const pu=new THREE.Mesh(pupilGeo,pupilMat);pu.position.set(s*0.052,0.01,-0.154);head.add(pu);
+    const lid=new THREE.Mesh(lidGeo,skin);lid.scale.set(1.04,0.98,0.66);lid.position.set(s*0.052,0.013,-0.129);head.add(lid); // upper eyelid
     const br=new THREE.Mesh(BOX,o.beard?pbr(o.hair,{roughness:0.9}):pbr(o.hair,{roughness:0.9}));br.userData.brow=1;br.userData.side=s;brows.push(br);br.scale.set(0.055,0.011,0.012);br.position.set(s*0.054,0.06,-0.143);br.rotation.z=-s*0.12;head.add(br);});
-  const nose=new THREE.Mesh(new THREE.ConeGeometry(0.022,0.06,10),skin);nose.rotation.x=-Math.PI/2+0.35;nose.position.set(0,-0.025,-0.158);head.add(nose);
-  const nt=new THREE.Mesh(new THREE.SphereGeometry(0.019,10,8),skin);nt.position.set(0,-0.04,-0.175);head.add(nt);
+  const nose=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.021,0.06,12),skin);nose.rotation.x=-Math.PI/2+0.35;nose.position.set(0,-0.025,-0.158);head.add(nose);
+  const nt=new THREE.Mesh(new THREE.SphereGeometry(0.019,12,10),skin);nt.position.set(0,-0.04,-0.175);head.add(nt);
+  [-1,1].forEach(s=>{const nw=new THREE.Mesh(new THREE.SphereGeometry(0.012,10,8),skin);nw.position.set(s*0.017,-0.046,-0.166);head.add(nw);}); // nostril wings
   const mouth=new THREE.Mesh(new THREE.TorusGeometry(0.03,0.008,6,14,Math.PI),lip);mouth.position.set(0,-0.083,-0.143);mouth.rotation.z=Math.PI;mouth.scale.set(1,0.55,1);head.add(mouth);
   // hair: one sculpted piece hugging the head, with a real hairline and strand texture
   const hm=new THREE.Mesh(makeHairGeo(o.hairStyle||'boy'),hair);head.add(hm);
@@ -1241,7 +1249,12 @@ function addNosh(x,z){const g=new THREE.Group();const b=new THREE.Mesh(sweetGeo,
   [-1,1].forEach(sd=>{const c=new THREE.Mesh(wrapGeo,wrapMat);c.rotation.z=sd*Math.PI/2;c.position.x=sd*0.46;g.add(c);
     const r=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.025,6,12),wrapMat2);r.rotation.y=Math.PI/2;r.position.x=sd*0.35;g.add(r);});
   addOutlines(g,1.06);g.rotation.z=0.2;g.position.set(x,1.0,z);scene.add(g);coins.push({m:g,nosh:true});}
-function addRug(x,z){const m=new THREE.Mesh(rugGeo,rugMat);m.position.set(x,1.0,z);scene.add(m);coins.push({m,rug:true});}
+// the magnet power-up: a shiny red horseshoe magnet with silver ends
+const magArc=new THREE.TorusGeometry(0.26,0.1,14,28,Math.PI), magLeg=new THREE.CylinderGeometry(0.1,0.1,0.26,16), magTip=new THREE.CylinderGeometry(0.102,0.102,0.14,16);
+const magRed=pbr(0xe0151f,{roughness:0.25,metalness:0.3}), magSil=pbr(0xdfe3e8,{roughness:0.18,metalness:0.95});
+function addRug(x,z){const m=new THREE.Group(); m.add(new THREE.Mesh(magArc,magRed));
+  [-1,1].forEach(s=>{const l=new THREE.Mesh(magLeg,magRed);l.position.set(s*0.26,-0.13,0);m.add(l);const t=new THREE.Mesh(magTip,magSil);t.position.set(s*0.26,-0.33,0);m.add(t);});
+  m.scale.setScalar(1.15); m.position.set(x,1.05,z); scene.add(m); coins.push({m,rug:true});}
 
 function spawnRow(z){
   const d=Math.min(1,dist/2500), free=rnd(3), L=Math.min(6,level-1);
@@ -1277,7 +1290,7 @@ const MT={
   slides:{base:6,step:3,t:n=>`Slide ${n} times in one run`},
   meters:{base:400,step:250,t:n=>`Run ${n} meters in one run`},
   score:{base:1200,step:800,t:n=>`Score ${n} points in one run`},
-  rug:{base:1,step:0.5,t:n=>n>1?`Grab ${n} of the Rubbe's rugelach in one run`:`Grab the Rubbe's rugelach`},
+  rug:{base:1,step:0.5,t:n=>n>1?`Grab ${n} magnets in one run`:`Grab a magnet`},
   lanes:{base:25,step:15,t:n=>`Change lanes ${n} times in one run`},
   hurdles:{base:4,step:3,t:n=>`Jump over ${n} barriers in one run`},
   rainrun:{base:1,step:0,t:n=>`Run in the rain`},
