@@ -37,11 +37,24 @@ html,body{height:100%;margin:0;overflow:hidden;background:#6cc6ff;color:var(--wh
 #homeCap small{display:block;margin-top:8px;font:800 12px Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
 #lens{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 #lens i{position:absolute;border-radius:50%;display:block}
-#lens .drp{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.95) 0 12%,rgba(220,235,255,.5) 22%,rgba(170,200,240,.3) 60%,rgba(255,255,255,.7) 72%,rgba(255,255,255,0) 77%);
-  box-shadow:inset 0 -3px 6px rgba(40,60,100,.35),0 2px 6px rgba(0,0,0,.15);animation:drp 1.8s ease-in forwards}
-#lens .flk{background:radial-gradient(circle,rgba(255,255,255,.95) 0 35%,rgba(255,255,255,.5) 55%,rgba(255,255,255,0) 72%);animation:flk 2.4s ease-out forwards}
-@keyframes drp{0%{opacity:0;transform:scale(.4)}10%{opacity:1;transform:scale(1)}70%{opacity:.9;transform:translateY(40px) scaleY(1.15)}100%{opacity:0;transform:translateY(90px) scaleY(1.3)}}
-@keyframes flk{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1)}75%{opacity:.85}100%{opacity:0;transform:scale(.7)}}
+#lens i{position:absolute;display:block}
+/* real raindrops on glass: clear water that bends and blurs what is behind it, a dark edge underneath, a tiny glint on top, and a wet streak as it slides */
+#lens .drp{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0) 60%,rgba(0,0,0,.06));
+  -webkit-backdrop-filter:blur(2.2px) brightness(1.08);backdrop-filter:blur(2.2px) brightness(1.08);
+  box-shadow:inset 0 -2px 1px rgba(10,20,35,.3),inset 0 1px 1px rgba(255,255,255,.3),0 1px 0 rgba(255,255,255,.15);animation:drp var(--t,2.4s) cubic-bezier(.5,0,.9,.6) forwards}
+#lens .drp::after{content:'';position:absolute;left:30%;top:14%;width:3px;height:2px;border-radius:50%;background:rgba(255,255,255,.7)}
+#lens .trl{width:var(--w,4px);background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.08));-webkit-backdrop-filter:blur(1.5px) brightness(1.08);backdrop-filter:blur(1.5px) brightness(1.08);
+  border-radius:3px;transform-origin:top;animation:trl var(--t,2.4s) cubic-bezier(.5,0,.9,.6) forwards}
+#lens .mst{border-radius:50%;-webkit-backdrop-filter:blur(1.2px);backdrop-filter:blur(1.2px);background:rgba(255,255,255,.06);box-shadow:inset 0 -1px 1px rgba(10,20,35,.25);animation:mst 2s ease-out forwards}
+/* snow on the lens: lacy white flakes that land, then melt into a little wet blur */
+#lens .flk{background:radial-gradient(circle,rgba(255,255,255,.95) 0 8%,rgba(255,255,255,0) 9%),conic-gradient(from 0deg,rgba(255,255,255,.85) 0 4%,transparent 4% 16.6%,rgba(255,255,255,.85) 16.6% 20.6%,transparent 20.6% 33.3%,rgba(255,255,255,.85) 33.3% 37.3%,transparent 37.3% 50%,rgba(255,255,255,.85) 50% 54%,transparent 54% 66.6%,rgba(255,255,255,.85) 66.6% 70.6%,transparent 70.6% 83.3%,rgba(255,255,255,.85) 83.3% 87.3%,transparent 87.3%);
+  -webkit-mask:radial-gradient(circle,#000 0 45%,transparent 70%);mask:radial-gradient(circle,#000 0 45%,transparent 70%);filter:drop-shadow(0 0 1px rgba(150,170,200,.6));animation:flk 2.6s ease-out forwards}
+#lens .mlt{border-radius:50%;-webkit-backdrop-filter:blur(2px) brightness(1.1);backdrop-filter:blur(2px) brightness(1.1);background:rgba(255,255,255,.12);animation:mlt 2.6s ease-out forwards}
+@keyframes drp{0%{opacity:0;transform:scale(.6)}6%{opacity:1;transform:scale(1)}35%{transform:translateY(0)}100%{opacity:0;transform:translateY(var(--fall,120px)) scaleY(1.15)}}
+@keyframes trl{0%,35%{opacity:0;transform:scaleY(0)}45%{opacity:1}100%{opacity:0;transform:scaleY(1)}}
+@keyframes mst{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+@keyframes flk{0%{opacity:0;transform:scale(.5) rotate(0)}8%{opacity:1;transform:scale(1) rotate(10deg)}55%{opacity:.95;transform:scale(.9) rotate(14deg)}100%{opacity:0;transform:scale(.4) rotate(18deg)}}
+@keyframes mlt{0%,45%{opacity:0;transform:scale(.4)}65%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
 #lvlBanner{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);z-index:30;text-align:center;pointer-events:none;animation:lvlPop 2.8s ease-out forwards}
 #lvlBanner b{display:block;font-family:var(--logo);font-size:clamp(44px,12vw,84px);color:#ffd23f;-webkit-text-stroke:5px #6d28d9;paint-order:stroke fill;text-shadow:0 6px 0 rgba(0,0,0,.25);transform:rotate(-4deg)}
 #lvlBanner span{display:inline-block;margin-top:6px;font-family:var(--chunky);font-size:clamp(16px,4.5vw,24px);color:#fff;background:#6d28d9;border:3px solid #fff;border-radius:12px;padding:4px 14px}
@@ -703,7 +716,7 @@ function makePerson(o){
     [-1,1].forEach(s=>{const l=new THREE.Mesh(BOX,body);l.scale.set(0.07,0.32,0.015);l.position.set(s*0.085,1.26,-0.25*0.62*bulk-0.008);l.rotation.z=s*0.22;g.add(l);});
     [0,1].forEach(i=>{const b=new THREE.Mesh(new THREE.SphereGeometry(0.014,8,6),pbr(0x111111));b.position.set(0,1.04-i*0.1,frontZ-0.008);g.add(b);}); }
   // neck + collar
-  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.065,0.14,14),skin);neck.position.y=1.48;g.add(neck);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.057,0.12,14),skin);neck.position.y=1.48;g.add(neck);
   const collar=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.085,0.06,16,1,true),pbr(o.collar||o.shirt,{roughness:0.85,side:THREE.DoubleSide}));collar.position.y=1.445;g.add(collar);
   [-1,1].forEach(s=>{const c=new THREE.Mesh(BOX,pbr(o.collar||o.shirt,{roughness:0.85}));c.scale.set(0.06,0.05,0.012);c.position.set(s*0.04,1.415,-0.083);c.rotation.z=s*0.6;g.add(c);});
   // tie
@@ -724,7 +737,7 @@ function makePerson(o){
   const armL=mkArm(-1), armR=mkArm(1);
   // head
   const brows=[];
-  const hy=1.71, head=new THREE.Group();head.position.y=hy;head.scale.setScalar(1.06);g.add(head);
+  const hy=1.67, head=new THREE.Group();head.position.y=hy;head.scale.setScalar(1.06);g.add(head);
   const skull=new THREE.Mesh(pHeadGeo,skin);head.add(skull);
   [-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,8),skin);e.scale.set(0.45,1,0.75);e.position.set(s*0.145,0,0.01);head.add(e);
     const ey=new THREE.Mesh(eyeGeo,eyeWhite);ey.scale.set(1,0.95,0.6);ey.position.set(s*0.052,0.012,-0.13);head.add(ey);
@@ -1132,10 +1145,15 @@ puddles.rotation.x=-Math.PI/2; puddles.position.set(0,0.014,-96); puddles.visibl
 // rain drops and snowflakes that land on the screen now and then
 let lensT=0;
 function lensFx(dt,indoor){ const on=state==='play'&&!paused&&!indoor, rn=W.cur.rain, sn=W.cur.snow, box=$('lens'); if(!box) return;
-  if(!on||(rn<0.5&&sn<0.5)) return; lensT-=dt; if(lensT>0||box.childElementCount>10) return; lensT=0.15+Math.random()*0.4;
-  const d=document.createElement('i'), snowy=sn>0.5, sz=snowy?14+Math.random()*22:26+Math.random()*40;
-  d.className=snowy?'flk':'drp'; d.style.width=d.style.height=sz+'px'; d.style.left=(Math.random()*96)+'%'; d.style.top=(Math.random()*85)+'%';
-  d.addEventListener('animationend',()=>d.remove()); box.appendChild(d); }
+  if(!on||(rn<0.5&&sn<0.5)) return; lensT-=dt; if(lensT>0||box.childElementCount>70) return; lensT=0.04+Math.random()*0.12;
+  const snowy=sn>0.5, L=Math.random()*96, T=Math.random()*80;
+  const put=(cls,css)=>{ const d=document.createElement('i'); d.className=cls; d.style.left=L+'%'; d.style.top=T+'%'; for(const k in css){ if(k[0]==='-') d.style.setProperty(k,css[k]); else d.style[k]=css[k]; } d.addEventListener('animationend',()=>d.remove()); box.appendChild(d); return d; };
+  const blob=()=>{ const r=()=>30+Math.random()*40|0; return `${r()}% ${r()}% ${r()}% ${r()}% / ${r()}% ${r()}% ${r()}% ${r()}%`; }; // never a perfect circle
+  if(snowy){ const sz=10+Math.random()*16; put('flk',{width:sz+'px',height:sz+'px'}); put('mlt',{width:sz*1.1+'px',height:sz+'px',borderRadius:blob()}); }
+  else { const w=10+Math.random()*18, h=w*(1.05+Math.random()*0.4), fall=Math.random()<0.6?60+Math.random()*160:0, t=(1.8+Math.random()*1.4)+'s';
+    put('drp',{width:w+'px',height:h+'px',borderRadius:blob(),'--fall':fall+'px','--t':t});
+    if(fall) put('trl',{width:Math.max(2,w*0.35)+'px',height:fall+'px',marginLeft:(w*0.32)+'px',marginTop:(h*0.5)+'px','--t':t});
+    for(let k=0;k<3;k++){ const m=2+Math.random()*5; put('mst',{width:m+'px',height:m+'px',marginLeft:(Math.random()-.5)*70+'px',marginTop:(Math.random()-.5)*70+'px'}); } } }
 function updateWeather(dt,now){
   if(state==='play'){ W.timer+=dt; if(W.timer>=30){ W.timer=0; setWeather((W.idx+1)%WEATHERS.length); } }
   if(W.t<1){ W.t=Math.min(1,W.t+dt/3); W.cur=lerpW(W.from,W.to,ease(W.t)); }
