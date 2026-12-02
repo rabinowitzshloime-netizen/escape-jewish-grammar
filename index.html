@@ -2028,7 +2028,7 @@ document.querySelectorAll('#mgMenu [data-mg]').forEach(b=>b.addEventListener('cl
 $('linesBtn').addEventListener('click',()=>mgOpen('lines','over'));
 
 // ---------- input ----------
-function duck(){ P.slide=0.72; P.roll=Math.random()<0.5; stats.slides++; sfx.slide(); }
+function duck(){ P.slide=0.72; const r=Math.random(); P.roll=r<0.3; P.dmove=r<0.3?'':r<0.55?'':r<0.8?'dive':'knee'; stats.slides++; sfx.slide(); }
 function act(dir){
   if(state!=='play'||paused) return;
   if(dir==='left'&&P.lane>0){P.prevLane=P.lane;P.lane--;stats.lanes++;sfx.move();}
@@ -2175,6 +2175,10 @@ function frame(now){
     if(state==='play'&&P.slide>0&&P.roll){ const t=1-P.slide/0.72, th=-Math.PI*2*ease(t), c=0.55;
       boy.g.rotation.set(th,0,0); boy.g.position.set(P.x,0.45-c*Math.cos(th),-c*Math.sin(th));
       tuck(); }
+    else if(state==='play'&&P.slide>0&&P.dmove==='dive'){ const t=1-P.slide/0.72, k=Math.min(1,Math.sin(Math.PI*t)*3); // belly dive: arms out in front like a superhero
+      boy.g.rotation.set(-1.4*k,0,0); boy.g.position.y=P.y+0.32*k; boy.armL.rotation.x=boy.armR.rotation.x=3.0*k; boy.armL.rotation.z=0.12*k; boy.armR.rotation.z=-0.12*k; boy.legL.rotation.x=-0.15*k; boy.legR.rotation.x=0.1*k; }
+    else if(state==='play'&&P.slide>0&&P.dmove==='knee'){ const t=1-P.slide/0.72, k=Math.min(1,Math.sin(Math.PI*t)*3); // knee slide: on his knees, leaning back, arms out wide
+      boy.g.rotation.set(0.85*k,0,0); boy.g.position.y=P.y-0.28*k; boy.legL.rotation.x=boy.legR.rotation.x=1.5*k; boy.legL.scale.y=boy.legR.scale.y=1-0.42*k; boy.armL.rotation.z=-1.9*k; boy.armR.rotation.z=1.9*k; boy.armL.rotation.x=boy.armR.rotation.x=-0.3*k; }
     else if(state==='play'&&P.slide>0){ boy.g.rotation.set(1.15,0,0); boy.g.position.y=P.y+0.25; boy.legL.rotation.x=-0.3; boy.legR.rotation.x=-0.2; boy.armL.rotation.x=boy.armR.rotation.x=0.3; }
     else { boy.g.rotation.set(0,0,P.stumble>0?Math.sin(P.stumble*40)*0.15:0);
       if(P.y>0.01&&P.flip&&state==='play'){ const t=clamp01(P.airT/(2*JUMP_V/G)), th=-Math.PI*2*ease(t), c=0.95, k=Math.min(1,Math.sin(Math.PI*t)*2.2); // spins round his middle, tucking in then opening up to land
@@ -2249,7 +2253,7 @@ function frame(now){
     if(t>2.3){ BUY.t=-1; BUY.thanked=false; buyer.g.visible=false; handBag.visible=false; boy.armL.rotation.z=0; }
   }
   // phone in hand + speed feel
-  if(state==='play'&&P.phone>0&&P.slide<=0&&!(P.y>0.01&&(P.flip||P.trick))){ boy.armR.rotation.x=1.35; boy.armR.rotation.z=0.2; } else if(BUY.t<0&&!(P.y>0.01&&(P.trick||P.flip))) boy.armR.rotation.z=0;
+  if(state==='play'&&P.phone>0&&P.slide<=0&&!(P.y>0.01&&(P.flip||P.trick))){ boy.armR.rotation.x=1.35; boy.armR.rotation.z=0.2; } else if(BUY.t<0&&!(P.y>0.01&&(P.trick||P.flip))&&!(P.slide>0&&P.dmove)) boy.armR.rotation.z=0;
   { const base=portrait?74:58, want=base+((state==='play'&&P.phone>0)?10:0); if(Math.abs(camera.fov-want)>0.05){ camera.fov+=(want-camera.fov)*Math.min(1,dt*4); camera.updateProjectionMatrix(); } }
   // flying tie and tzitzis
   { const fl=phase*2.0, moving=(state==='play'||state==='menu'||(state==='caught'&&caughtT>1.75));
