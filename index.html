@@ -651,11 +651,11 @@ const thighGeo=lathe([[0,-0.37],[0.05,-0.37],[0.054,-0.3],[0.066,-0.17],[0.07,-0
 // sleeves follow the arm: shoulder, slimmer elbow, forearm, wrist
 const sleeveGeo=lathe([[0,-0.25],[0.056,-0.25],[0.06,-0.15],[0.062,-0.07],[0.058,0.0],[0.064,0.08],[0.07,0.18],[0.073,0.25],[0,0.25]],16);
 const cuffGeo=new THREE.CylinderGeometry(0.061,0.061,0.05,14);
-const handGeo2=rbox(0.036,0.085,0.075,0.017), fingerGeo=new THREE.CylinderGeometry(0.0105,0.0095,0.058,8), tipGeo=new THREE.SphereGeometry(0.0098,8,6), thumbGeo=new THREE.CylinderGeometry(0.0115,0.0105,0.05,8);
+const handGeo2=rbox(0.036,0.085,0.075,0.017), fingerGeo=new THREE.CylinderGeometry(0.0095,0.0088,0.058,10), tipGeo=new THREE.SphereGeometry(0.0089,10,8), thumbGeo=new THREE.CylinderGeometry(0.0115,0.0102,0.05,10);
 // a proper hand: palm, four slightly curled fingers and a thumb
-function addFingers(palm,mat,s){ for(let i=0;i<4;i++){ const f=new THREE.Group(); f.position.set(0,-0.04,-0.027+i*0.018); f.rotation.x=0; f.rotation.z=s*(0.25+i*0.04); palm.add(f);
-    const L=i===0||i===3?0.85:1; const a=new THREE.Mesh(fingerGeo,mat); a.scale.y=L; a.position.y=-0.027*L; f.add(a); const t=new THREE.Mesh(tipGeo,mat); t.position.y=-0.056*L; f.add(t); }
-  const tg=new THREE.Group(); tg.position.set(-s*0.01,-0.005,-0.036); tg.rotation.set(-0.6,0,s*0.35); palm.add(tg); const th=new THREE.Mesh(thumbGeo,mat); th.position.y=-0.022; tg.add(th); const tt=new THREE.Mesh(tipGeo,mat); tt.position.y=-0.045; tg.add(tt); }
+function addFingers(palm,mat,s){ const LEN=[0.85,1,0.96,0.8]; for(let i=0;i<4;i++){ const f=new THREE.Group(); f.position.set(s*0.002,-0.04,-0.0255+i*0.017); f.rotation.z=-s*(0.12+i*0.02); palm.add(f); // fingers hang together, curling in gently towards the palm
+    const L=LEN[i]; const a=new THREE.Mesh(fingerGeo,mat); a.scale.y=L; a.position.y=-0.027*L; f.add(a); const t=new THREE.Mesh(tipGeo,mat); t.position.y=-0.056*L; f.add(t); }
+  const tg=new THREE.Group(); tg.position.set(-s*0.008,-0.012,-0.035); tg.rotation.set(0.35,0,-s*0.25); palm.add(tg); const th=new THREE.Mesh(thumbGeo,mat); th.position.y=-0.022; tg.add(th); const tt=new THREE.Mesh(tipGeo,mat); tt.position.y=-0.045; tg.add(tt); }
 // hair strands texture (grey, tinted by the hair colour)
 const hairTex=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#d8d8d8';x.fillRect(0,0,w,h);
   for(let i=0;i<900;i++){const px=Math.random()*w, l=20+Math.random()*60, py=Math.random()*h; const v=150+Math.random()*105|0;
