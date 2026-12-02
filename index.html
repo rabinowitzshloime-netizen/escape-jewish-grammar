@@ -328,7 +328,8 @@ function canvasTex(w,h,draw,repeat){
 const toonGrad=canvasTex(3,1,(x)=>{x.fillStyle='#8a8a8a';x.fillRect(0,0,1,1);x.fillStyle='#d0d0d0';x.fillRect(1,0,1,1);x.fillStyle='#fff';x.fillRect(2,0,1,1);});
 toonGrad.minFilter=toonGrad.magFilter=THREE.NearestFilter; toonGrad.generateMipmaps=false;
 const lam=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.82,metalness:0},o||{}));
-const pbr=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.7,metalness:0},o||{}));
+let ENV=null; const shinyMats=[]; // shiny things (paint, glass, metal) reflect the sky
+const pbr=(c,o)=>{ const m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.7,metalness:0},o||{})); if(m.metalness>0||m.roughness<0.35){ if(ENV) m.envMap=ENV; else shinyMats.push(m); } return m; };
 const flat=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
 const outlineMat=new THREE.MeshBasicMaterial({color:0x14213d,side:THREE.BackSide});
 function addOutlines(root,f){ return; // outlines off for the real-life look
@@ -377,7 +378,7 @@ roadTex.repeat.set(1,28);
 const roadMat=new THREE.MeshStandardMaterial({color:0xffffff,map:roadTex,roughness:0.92,metalness:0}), road=new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2,224),roadMat); road.userData.flatGround=1;
 // a soft sky reflection map so the road shines and reflects when it is wet
 { const eq=canvasTex(64,32,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8fb3d6');g.addColorStop(.48,'#dfe9f2');g.addColorStop(.52,'#5d6670');g.addColorStop(1,'#2c3036');x.fillStyle=g;x.fillRect(0,0,w,h);});
-  eq.mapping=THREE.EquirectangularReflectionMapping; const pm=new THREE.PMREMGenerator(renderer); roadMat.envMap=pm.fromEquirectangular(eq).texture; roadMat.envMapIntensity=0; pm.dispose(); }
+  eq.mapping=THREE.EquirectangularReflectionMapping; const pm=new THREE.PMREMGenerator(renderer); ENV=pm.fromEquirectangular(eq).texture; roadMat.envMap=ENV; shinyMats.forEach(m=>{m.envMap=ENV;m.needsUpdate=true;}); roadMat.envMapIntensity=0; pm.dispose(); }
 road.rotation.x=-Math.PI/2; road.position.z=-96; scene.add(road);
 
 const walkTex=canvasTex(256,256,(x,w,h)=>{
@@ -533,11 +534,15 @@ function busSideTex(ad){return canvasTex(512,256,(x,w,h)=>{x.fillStyle=BUSY;x.fi
   x.font='900 16px Arial Black, Arial, sans-serif';x.fillStyle='#fff';x.fillText(ad[1],w/2,ay+62);});}
 const barrierMat=flat(0xffffff,{map:stripeTex}), legMat=lam(0xf0f0f0), signMat=flat(0xffffff,{map:signTex}), postMat=lam(0x55606e);
 const busTop=lam(0xd7262e), busBot=lam(0x222222), BUS_BACKS=BUS_ROUTES.map(([n,d])=>flat(0xffffff,{map:busBackTex(n,d)}));
-const BUS_MATS=ADS.map(ad=>{const m=flat(0xffffff,{map:busSideTex(ad)});return [m,m,busTop,busBot,BUS_BACKS[0],busTop];});
+const BUS_MATS=ADS.map(ad=>{const m=pbr(0xffffff,{map:busSideTex(ad),roughness:0.3,metalness:0.2});return [m,m,busTop,busBot,BUS_BACKS[0],busTop];});
 if(document.fonts&&document.fonts.load){document.fonts.load('40px "Luckiest Guy"').then(()=>BUS_MATS.forEach((m,i)=>{m[0].map=busSideTex(ADS[i]);m[0].needsUpdate=true;})).catch(()=>{});}
 const CAR_COLORS=[0xff4b3e,0x2a8cff,0xffffff,0x7c3aed,0x22c55e,0xffd23f,0xff8fab,0x06b6d4];
-const glassMat=lam(0x2b3d55), wheelMat=lam(0x1a1a1a), tailMat=new THREE.MeshBasicMaterial({color:0xff3b30});
-const wheelGeo=new THREE.CylinderGeometry(0.36,0.36,0.28,14); wheelGeo.rotateZ(Math.PI/2);
+const glassMat=pbr(0x1c2733,{roughness:0.08,metalness:0.6}), wheelMat=lam(0x1a1a1a,{roughness:0.95}), tailMat=new THREE.MeshBasicMaterial({color:0xff3b30});
+const paint=c=>pbr(c,{roughness:0.22,metalness:0.35,envMapIntensity:1.2}), rimMat=pbr(0xd9dde2,{roughness:0.25,metalness:0.9}), trimMat=pbr(0x18191c,{roughness:0.6}),
+  headMat=new THREE.MeshBasicMaterial({color:0xfffbe8}), plateMat=lam(0xffd400,{roughness:0.5}), plateW=lam(0xffffff,{roughness:0.5}), chromeMat=pbr(0xeeeeee,{roughness:0.15,metalness:1});
+const rimGeo=new THREE.CylinderGeometry(0.22,0.22,0.3,16), hubGeo=new THREE.CylinderGeometry(0.07,0.07,0.32,8); rimGeo.rotateZ(Math.PI/2); hubGeo.rotateZ(Math.PI/2);
+function makeWheel(){ const g=new THREE.Group(); g.add(new THREE.Mesh(wheelGeo,wheelMat)); g.add(new THREE.Mesh(rimGeo,rimMat)); g.add(new THREE.Mesh(hubGeo,trimMat)); return g; }
+const wheelGeo=new THREE.CylinderGeometry(0.36,0.36,0.28,20); wheelGeo.rotateZ(Math.PI/2);
 
 function makeBarrier(){const g=new THREE.Group();const b=new THREE.Mesh(BOX,barrierMat);b.scale.set(2.0,0.42,0.14);b.position.y=0.72;g.add(b);
   const b2=b.clone();b2.position.y=0.28;b2.scale.y=0.2;g.add(b2);
@@ -546,16 +551,23 @@ function makeSign(){const g=new THREE.Group();[-1.08,1.08].forEach(x=>{const p=n
   const rs=Math.random(), sm=rs<0.34?bankSignMat:rs<0.67?noSchoolMat:signMat; // signs: Bank of Headteacher Award, crossed-out school badge, or road work
   const s=new THREE.Mesh(BOX,[postMat,postMat,postMat,postMat,sm,sm]);s.scale.set(2.3,1.15,0.12);s.position.y=1.35+0.575+0.6;g.add(s);
   const bar=new THREE.Mesh(BOX,barrierMat);bar.scale.set(2.3,0.3,0.12);bar.position.y=1.5;g.add(bar);addOutlines(g,1.05);return g;}
-function makeCar(){const g=new THREE.Group();const m=lam(pick(CAR_COLORS));
-  const body=new THREE.Mesh(BOX,m);body.scale.set(1.85,0.75,4.1);body.position.y=0.62;g.add(body);
-  const cab=new THREE.Mesh(BOX,glassMat);cab.scale.set(1.62,0.6,2.1);cab.position.set(0,1.28,0.2);g.add(cab);
-  const roof=new THREE.Mesh(BOX,m);roof.scale.set(1.66,0.1,2.0);roof.position.set(0,1.6,0.2);g.add(roof);
-  [[-.9,1.35],[.9,1.35],[-.9,-1.35],[.9,-1.35]].forEach(([x,z])=>{const w=new THREE.Mesh(wheelGeo,wheelMat);w.position.set(x,0.36,z);g.add(w);});
+function makeCar(){const g=new THREE.Group();const m=paint(pick(CAR_COLORS));
+  const body=new THREE.Mesh(rbox(1.85,0.7,4.1,0.28),m);body.position.y=0.66;g.add(body); // rounded body
+  const sk=new THREE.Mesh(rbox(1.9,0.22,4.15,0.1),trimMat);sk.position.y=0.36;g.add(sk); // dark sills and bumpers
+  const cab=new THREE.Mesh(rbox(1.6,0.62,2.2,0.22),glassMat);cab.position.set(0,1.27,0.15);g.add(cab);
+  const roof=new THREE.Mesh(rbox(1.5,0.12,1.7,0.06),m);roof.position.set(0,1.6,0.2);g.add(roof);
+  [-0.82,0.82].forEach(x=>{ const pl=new THREE.Mesh(rbox(0.06,0.55,0.12,0.03),m); pl.position.set(x,1.27,0.15); g.add(pl); // door pillars
+    const mi=new THREE.Mesh(rbox(0.22,0.12,0.14,0.04),m); mi.position.set(x*1.18,1.06,-0.85); g.add(mi); // wing mirrors
+    const hd=new THREE.Mesh(rbox(0.4,0.14,0.06,0.04),headMat); hd.position.set(x*0.8,0.78,-2.05); g.add(hd); });
+  [[-.9,1.35],[.9,1.35],[-.9,-1.35],[.9,-1.35]].forEach(([x,z])=>{const w=makeWheel();w.position.set(x,0.36,z);g.add(w);});
+  const pl=new THREE.Mesh(BOX,plateMat); pl.scale.set(0.6,0.15,0.03); pl.position.set(0,0.55,2.08); g.add(pl);
+  const pf=new THREE.Mesh(BOX,plateW); pf.scale.set(0.6,0.15,0.03); pf.position.set(0,0.5,-2.08); g.add(pf);
+  const gr=new THREE.Mesh(rbox(0.9,0.18,0.05,0.04),trimMat); gr.position.set(0,0.7,-2.06); g.add(gr);
   addOutlines(g,1.04);
-  [-0.65,0.65].forEach(x=>{const t=new THREE.Mesh(BOX,tailMat);t.scale.set(0.3,0.14,0.05);t.position.set(x,0.8,2.06);g.add(t);});return g;}
+  [-0.65,0.65].forEach(x=>{const t=new THREE.Mesh(rbox(0.36,0.16,0.06,0.04),tailMat);t.position.set(x,0.82,2.06);g.add(t);});return g;}
 function makeBus(){const g=new THREE.Group();const bm=pick(BUS_MATS).slice(); bm[4]=pick(BUS_BACKS); const b=new THREE.Mesh(BOX,bm);b.scale.set(2.35,4.1,10.5);b.position.y=2.45;g.add(b);
-  const roof=new THREE.Mesh(BOX,lam(0xd7262e));roof.scale.set(2.15,0.2,10.2);roof.position.y=4.6;g.add(roof);
-  [[-1,3.6],[1,3.6],[-1,-3.4],[1,-3.4]].forEach(([x,z])=>{const w=new THREE.Mesh(wheelGeo,wheelMat);w.position.set(x*1.05,0.45,z);w.scale.setScalar(1.25);g.add(w);});addOutlines(g,1.02);return g;}
+  const roof=new THREE.Mesh(rbox(2.15,0.2,10.2,0.1),paint(0xd7262e));roof.position.y=4.6;g.add(roof);
+  [[-1,3.6],[1,3.6],[-1,-3.4],[1,-3.4]].forEach(([x,z])=>{const w=makeWheel();w.position.set(x*1.05,0.45,z);w.scale.setScalar(1.25);g.add(w);});addOutlines(g,1.02);return g;}
 const coneMat=lam(0xff7a1a), whiteMat=lam(0xffffff);
 const coneGeo=new THREE.ConeGeometry(0.28,0.85,14), bandGeo=new THREE.CylinderGeometry(0.17,0.21,0.14,14), baseGeo=new THREE.BoxGeometry(0.62,0.08,0.62);
 function makeCones(){const g=new THREE.Group();[-0.75,0,0.75].forEach(x=>{const c=new THREE.Mesh(coneGeo,coneMat);c.position.set(x,0.5,0);g.add(c);
@@ -585,10 +597,13 @@ const vanTex=canvasTex(512,256,(x,w,h)=>{x.fillStyle='#ffffff';x.fillRect(0,0,w,
   x.fillStyle='#1d4ed8';x.font='900 48px Arial Black, Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('KOSHER',w/2,80);x.fillStyle='#e63946';x.fillText('DELIVERIES',w/2,140);});
 const vanBack=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#cbd5e1';x.fillRect(w/2-2,0,4,h);x.fillStyle='#2b3d55';x.fillRect(24,24,90,60);x.fillRect(142,24,90,60);
   x.fillStyle='#ff3b30';x.fillRect(10,170,24,40);x.fillRect(w-34,170,24,40);x.fillStyle='#ffd23f';x.fillRect(88,200,80,24);});
-const vanMats=[flat(0xffffff,{map:vanTex}),flat(0xffffff,{map:vanTex}),lam(0xffffff),lam(0x222222),flat(0xffffff,{map:vanBack}),lam(0xffffff)];
+const vanMats=[pbr(0xffffff,{map:vanTex,roughness:0.3,metalness:0.2}),pbr(0xffffff,{map:vanTex,roughness:0.3,metalness:0.2}),pbr(0xffffff,{roughness:0.3,metalness:0.2}),lam(0x222222),pbr(0xffffff,{map:vanBack,roughness:0.3,metalness:0.2}),pbr(0xffffff,{roughness:0.3,metalness:0.2})];
 function makeVan(){const g=new THREE.Group();const b=new THREE.Mesh(BOX,vanMats);b.scale.set(2.0,2.2,5.2);b.position.set(0,1.45,0.3);g.add(b);
-  const cab=new THREE.Mesh(BOX,lam(0xffffff));cab.scale.set(2.0,1.3,1.2);cab.position.set(0,1.0,-2.8);g.add(cab);
-  [[-1,1.6],[1,1.6],[-1,-2.6],[1,-2.6]].forEach(([x,z])=>{const w=new THREE.Mesh(wheelGeo,wheelMat);w.position.set(x*0.95,0.4,z);g.add(w);});addOutlines(g,1.03);return g;}
+  const cab=new THREE.Mesh(rbox(2.0,1.3,1.2,0.25),paint(0xffffff));cab.position.set(0,1.0,-2.8);g.add(cab);
+  const ws=new THREE.Mesh(rbox(1.8,0.6,0.5,0.15),glassMat);ws.position.set(0,1.55,-2.55);ws.rotation.x=-0.35;g.add(ws);
+  [-0.7,0.7].forEach(x=>{const hd=new THREE.Mesh(rbox(0.38,0.16,0.06,0.04),headMat);hd.position.set(x,0.8,-3.41);g.add(hd);});
+  const bp=new THREE.Mesh(rbox(2.05,0.25,0.2,0.08),trimMat);bp.position.set(0,0.45,-3.4);g.add(bp);
+  [[-1,1.6],[1,1.6],[-1,-2.6],[1,-2.6]].forEach(([x,z])=>{const w=makeWheel();w.position.set(x*0.95,0.4,z);g.add(w);});addOutlines(g,1.03);return g;}
 const OB={barrier:{make:makeBarrier,cat:'low',len:0.5,h:1.0},cones:{make:makeCones,cat:'low',len:0.6,h:0.95},bins:{make:makeBins,cat:'low',len:0.9,h:1.15},
   sign:{make:makeSign,cat:'high',len:0.4,bottom:1.35},banner:{make:makeBanner,cat:'high',len:0.3,bottom:1.45},scaffold:{make:makeScaffold,cat:'high',len:2.5,bottom:1.37},
   car:{make:makeCar,cat:'solid',len:4.2,h:1.62},van:{make:makeVan,cat:'solid',len:6.4,h:2.6},bus:{make:makeBus,cat:'solid',len:10.5,h:4.5}};
@@ -655,18 +670,21 @@ const pHeadGeo=(()=>{const gq=new THREE.SphereGeometry(0.155,32,24),pa=gq.attrib
     else { y*=1.08; }
     pa.setXYZ(i,x*0.93,y,z);}
   gq.computeVertexNormals(); return gq;})();
-const eyeGeo=new THREE.SphereGeometry(0.032,16,12), irisGeo=new THREE.SphereGeometry(0.019,12,8), pupilGeo=new THREE.SphereGeometry(0.01,8,6);
+const eyeGeo=new THREE.SphereGeometry(0.028,18,14), irisGeo=new THREE.SphereGeometry(0.0165,14,10), pupilGeo=new THREE.SphereGeometry(0.0085,10,8);
 const eyeWhite=pbr(0xf8f8f4,{roughness:0.3}), irisMat=pbr(0x5a3a1e,{roughness:0.3}), pupilMat=pbr(0x050505,{roughness:0.2});
 function makeShoe(mat){ const s=new THREE.Group();
   const up=new THREE.Mesh(new THREE.SphereGeometry(0.1,18,12,0,Math.PI*2,0,Math.PI*0.5),mat);up.scale.set(0.62,0.62,1.35);up.position.set(0,0,-0.045);s.add(up);
   const sole=new THREE.Mesh(new THREE.CircleGeometry(0.1,18),mat);sole.rotation.x=Math.PI/2;sole.scale.set(0.62,1.35,1);sole.position.set(0,0.001,-0.045);s.add(sole);
   return s; }
 // o: skin, hair, shirt, pants, shoe, kip, jacket, beard, glasses, tie ('stripe' or colour), pack, pack2, bulk
+// cloth weave and skin detail so people look less like plastic
+const fabricTex=canvasTex(128,128,(x,w,h)=>{ x.fillStyle='#e6e6e6';x.fillRect(0,0,w,h); for(let y=0;y<h;y+=2){x.fillStyle=y%4?'rgba(255,255,255,.35)':'rgba(0,0,0,.08)';x.fillRect(0,y,w,1);} for(let i=0;i<w;i+=2){x.fillStyle=i%4?'rgba(0,0,0,.05)':'rgba(255,255,255,.2)';x.fillRect(i,0,1,h);} noise(x,w,h,1500,.12,'#000'); },true); fabricTex.repeat.set(6,6);
+const skinTex=canvasTex(128,128,(x,w,h)=>{ x.fillStyle='#ffffff';x.fillRect(0,0,w,h); noise(x,w,h,2500,.06,'#b06a50'); noise(x,w,h,1200,.05,'#fff2ea'); },true); skinTex.repeat.set(2,2);
 function makePerson(o){
   const g=new THREE.Group(), bulk=o.bulk||1;
-  const skin=pbr(o.skin,{roughness:0.6}), hair=pbr(o.hair,{roughness:0.95}), shirt=pbr(o.shirt,{roughness:0.85}), pants=pbr(o.pants,{roughness:0.85}),
+  const skin=pbr(o.skin,{roughness:0.52,map:skinTex,emissive:0x8a3a1c,emissiveIntensity:0.16}), hair=pbr(o.hair,{roughness:0.95}), shirt=pbr(o.shirt,{roughness:0.85,map:fabricTex,bumpMap:fabricTex,bumpScale:0.004}), pants=pbr(o.pants,{roughness:0.85,map:fabricTex,bumpMap:fabricTex,bumpScale:0.004}),
         shoe=pbr(o.shoe,{roughness:0.35}), kipM=pbr(o.kip||0x16161a,{roughness:0.95}), lip=pbr(0xb8615a,{roughness:0.5});
-  const body=o.jacket?pbr(o.jacket,{roughness:0.8}):shirt;
+  const body=o.jacket?pbr(o.jacket,{roughness:0.8,map:fabricTex,bumpMap:fabricTex,bumpScale:0.004}):shirt;
   // legs (pivot at hip)
   const L=o.leg||1;
   const mkLeg=x=>{const p=new THREE.Group();p.position.set(x,0.82*L,0);g.add(p);
@@ -706,7 +724,7 @@ function makePerson(o){
   const armL=mkArm(-1), armR=mkArm(1);
   // head
   const brows=[];
-  const hy=1.71, head=new THREE.Group();head.position.y=hy;head.scale.setScalar(1.12);g.add(head);
+  const hy=1.71, head=new THREE.Group();head.position.y=hy;head.scale.setScalar(1.06);g.add(head);
   const skull=new THREE.Mesh(pHeadGeo,skin);head.add(skull);
   [-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,8),skin);e.scale.set(0.45,1,0.75);e.position.set(s*0.145,0,0.01);head.add(e);
     const ey=new THREE.Mesh(eyeGeo,eyeWhite);ey.scale.set(1,0.95,0.6);ey.position.set(s*0.052,0.012,-0.13);head.add(ey);
@@ -1136,6 +1154,7 @@ function updateWeather(dt,now){
   if(boy.setCoat&&state!=='home'){ const wet=!indoor&&(W.cur.rain>0.5||W.cur.snow>0.5), shopCoat=state==='closet'&&(clTab==='coat'||clTab==='knit'), shopKnit=state==='closet'&&clTab==='knit';
     boy.setCoat(wet||shopCoat, shopKnit?'snow':shopCoat?'':(W.cur.snow>0.5?'snow':'rain')); }
   lensFx(dt,indoor);
+  if(sun.castShadow===indoor) sun.castShadow=!indoor; // no sunlight shadows under a roof (rooms, shop, home)
   { const sn=W.cur.snow, rn=W.cur.rain; snowRoad.visible=sn>0.01; snowRoad.material.opacity=0.88*sn; snowWalks.forEach(m=>{m.visible=sn>0.01; m.material.opacity=0.92*sn;});
     puddles.visible=rn>0.01; puddles.material.opacity=rn; snowCapMat.visible=sn>0.5; }
   rain.visible=!indoor&&W.cur.rain>0.01; snow.visible=!indoor&&W.cur.snow>0.01;
@@ -1726,7 +1745,7 @@ const chemSet=new THREE.Group(); { const top=new THREE.Mesh(BOX,lam(0x2b2f3a)); 
     chemSet.add(f); }); }
 chemSet.position.set(2.3,0,ROOM_Z-1.7); chemSet.rotation.y=-0.3; chemSet.visible=false; scene.add(chemSet);
 // ---------- home: the cosy living room he chills in after each level ----------
-function rbox(w,h,d){ const _rbc=rbox.c||(rbox.c={}); const r=Math.min(0.08,Math.min(w,h,d)*0.45), key=[w,h,d].join(); if(_rbc[key]) return _rbc[key];
+function rbox(w,h,d,R){ const _rbc=rbox.c||(rbox.c={}); const r=Math.min(R||0.08,Math.min(w,h,d)*0.45), key=[w,h,d,R||0].join(); if(_rbc[key]) return _rbc[key];
   const g=new THREE.BoxGeometry(w,h,d,5,5,5), p=g.attributes.position, n=g.attributes.normal, hw=w/2-r, hh=h/2-r, hd=d/2-r, v=new THREE.Vector3(), c=new THREE.Vector3();
   for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); c.set(Math.max(-hw,Math.min(hw,v.x)),Math.max(-hh,Math.min(hh,v.y)),Math.max(-hd,Math.min(hd,v.z)));
     v.sub(c); if(v.lengthSq()<1e-12) continue; v.normalize(); n.setXYZ(i,v.x,v.y,v.z); v.multiplyScalar(r).add(c); p.setXYZ(i,v.x,v.y,v.z); }
