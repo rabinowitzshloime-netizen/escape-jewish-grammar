@@ -124,6 +124,15 @@ body.pc .howPhone,body:not(.pc) .howPC{display:none}
   background:linear-gradient(#4aa6ff,#1460d6);box-shadow:0 3px 0 rgba(0,0,0,.25);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 #sound svg{width:24px;height:24px}
 @media (min-width:820px) and (min-aspect-ratio:4/3){.dock{left:auto;right:max(28px,env(safe-area-inset-right,0px));transform:none;top:50%;bottom:auto;translate:0 -50%;width:420px}}
+/* phones: everything shrinks to fit the screen */
+.dock{transform-origin:50% 100%}
+@media (min-width:820px) and (min-aspect-ratio:4/3){.dock{transform-origin:100% 50%}}
+@media (min-aspect-ratio:4/3) and (max-height:520px){.dock{left:auto;right:max(14px,env(safe-area-inset-right,0px));transform:none;top:50%;bottom:auto;translate:0 -50%;width:min(400px,54vw);transform-origin:100% 50%;gap:8px}
+  #logo{right:auto;left:max(14px,env(safe-area-inset-left,0px));width:40vw;top:50%;translate:0 -50%}
+  #sound{right:auto;left:max(12px,env(safe-area-inset-left,0px))}}
+#hudR{min-width:0;flex:0 1 220px}
+.hmini{width:100%}
+@media (max-width:420px){#hudL{zoom:.84} #score{font-size:34px} .coinrow{font-size:20px}}
 #sellBtn{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:76px;height:76px;border-radius:50%;border:4px solid #fff;padding:0;cursor:pointer;
   background:linear-gradient(#ffb347,#e8590c);box-shadow:0 5px 0 #8a3200,0 8px 14px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:manipulation}
 #sellBtn svg{width:30px;height:30px}
@@ -624,8 +633,15 @@ const OB={barrier:{make:makeBarrier,cat:'low',len:0.5,h:1.0},cones:{make:makeCon
 const LOWS=['barrier','cones','bins'], HIGHS=['sign','banner','scaffold'];
 
 // coins = chocolate gelt; red horseshoe = magnet
-const coinGeo=new THREE.CylinderGeometry(0.38,0.38,0.1,22); coinGeo.rotateX(Math.PI/2);
-const coinMat=new THREE.MeshPhongMaterial({color:0xffcc1a,emissive:0x7a5200,specular:0xffffff,shininess:100});
+const coinGeo=new THREE.CylinderGeometry(0.36,0.36,0.08,32); coinGeo.rotateX(Math.PI/2);
+const coinFaceTex=canvasTex(256,256,(x,w,h)=>{ const g=x.createRadialGradient(100,90,10,128,128,135); g.addColorStop(0,'#fff6b8'); g.addColorStop(0.55,'#ffcf2e'); g.addColorStop(1,'#d18a00'); x.fillStyle=g; x.fillRect(0,0,w,h);
+  x.strokeStyle='rgba(140,80,0,.55)'; x.lineWidth=6; x.beginPath(); x.arc(128,128,100,0,7); x.stroke(); // inner ring
+  for(let i=0;i<36;i++){ const a=i/36*Math.PI*2; x.fillStyle='rgba(150,90,0,.35)'; x.beginPath(); x.arc(128+Math.cos(a)*112,128+Math.sin(a)*112,3,0,7); x.fill(); } // dotted edge like a real coin
+  x.font='900 150px Arial Black,sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillStyle='rgba(120,60,0,.75)'; x.fillText('£',134,138); x.fillStyle='rgba(255,255,220,.95)'; x.fillText('£',124,128); x.fillStyle='#f2b20c'; x.fillText('£',128,133); }); // stamped pound sign
+coinFaceTex.center.set(0.5,0.5); coinFaceTex.rotation=Math.PI/2;
+const coinMat=[pbr(0xf5b000,{metalness:0.85,roughness:0.25,emissive:0x5a3500}), pbr(0xffffff,{map:coinFaceTex,metalness:0.55,roughness:0.3,emissive:0x3a2400}), pbr(0xffffff,{map:coinFaceTex,metalness:0.55,roughness:0.3,emissive:0x3a2400})];
+const coinRimGeo=new THREE.TorusGeometry(0.36,0.05,10,36);
 const coinRimMat=new THREE.MeshBasicMaterial({color:0x8a5200,side:THREE.BackSide});
 const rugGeo=new THREE.TorusGeometry(0.34,0.16,8,18,Math.PI*1.35);
 const rugMat=new THREE.MeshPhongMaterial({color:0xc8782f,emissive:0x4a2000,shininess:50});
@@ -1253,7 +1269,7 @@ function addObstacle(kind,lane,z){
     const cap=new THREE.Mesh(snowMoundGeo,snowCapMat); cap.scale.set(Math.max(0.12,sz.x*0.5),0.16,Math.max(0.12,sz.z*0.5)); top.y-=0.06; cap.position.copy(top); cap.rotation.y=-m.rotation.y; m.add(cap); } // snow on top
   obstacles.push({kind,cat:d.cat,lane,x:LANES[lane],len:d.len,h:d.h,bottom:d.bottom,m,was:false,passed:false});
 }
-function addCoin(x,y,z){const m=new THREE.Mesh(coinGeo,coinMat);const r=new THREE.Mesh(coinGeo,coinRimMat);r.scale.setScalar(1.12);m.add(r);m.position.set(x,y,z);scene.add(m);coins.push({m,rug:false});}
+function addCoin(x,y,z){const m=new THREE.Mesh(coinGeo,coinMat);const r=new THREE.Mesh(coinRimGeo,coinMat[0]);m.add(r);m.position.set(x,y,z);scene.add(m);coins.push({m,rug:false});}
 const noshTex=canvasTex(128,128,(x,w,h)=>{const cols=['#ff4b3e','#ffd23f','#2a8cff','#5ad43a','#ec4899'];for(let i=0;i<8;i++){x.fillStyle=cols[i%5];x.fillRect(0,i*16,w,16);}
   x.fillStyle='#fff';x.font='900 24px Arial Black, Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=6;x.strokeStyle='#14213d';x.strokeText('SWEETS',64,64);x.fillText('SWEETS',64,64);});
 const noshMat=lam(0xffffff,{map:noshTex}), noshGeo=new THREE.SphereGeometry(0.36,16,12), twistGeo=new THREE.ConeGeometry(0.16,0.25,10);
@@ -1472,7 +1488,7 @@ function resetPoses(){
   [boy,hm].forEach(c=>{c.legL.rotation.set(0,0,0);c.legR.rotation.set(0,0,0);c.legL.scale.y=c.legR.scale.y=1;c.armL.rotation.set(0,0,0);c.armR.rotation.set(0,0,0);});
 }
 let ENDLESS=false, bestEndless=+(localStorage.getItem('rtb-bestEndless')||0)||0;
-function startGame(endless){ if(endless!==undefined) ENDLESS=!!endless; { const kh=$('keyHelp'); if(kh){ kh.hidden=false; kh.classList.remove('fade'); clearTimeout(kh._t); /* stays on screen the whole run on computers */ } }
+function startGame(endless){ if(typeof ARR!=='undefined'&&ARR.g) ARR.g.visible=false; if(endless!==undefined) ENDLESS=!!endless; { const kh=$('keyHelp'); if(kh){ kh.hidden=false; kh.classList.remove('fade'); clearTimeout(kh._t); /* stays on screen the whole run on computers */ } }
   ensureAudio(); clearWorld(); resetPoses();
   Object.assign(P,{lane:1,prevLane:1,x:0,y:0,vy:0,slide:0,slideQ:false,inv:0,stumble:0,magnet:0,phone:0,charge:1});
   PHONE_TIME=6+1.5*boosts.phone; P.dbl=false; const used=[];
@@ -1876,6 +1892,49 @@ let packMeshes=null;
 function boyPack(v){ if(!packMeshes){ const own=[]; boy.g.traverse(m=>{ if(m.isMesh&&(m.material===boy.mats.pack||m.material===boy.mats.pocket)) own.push(m); });
     packMeshes=own.slice(); boy.g.traverse(m=>{ if(m.isMesh&&m.material===outlineMat&&own.some(o=>o.geometry===m.geometry&&o.parent===m.parent&&o.position.equals(m.position))) packMeshes.push(m); }); }
   packMeshes.forEach(m=>m.visible=v); }
+// ---- level end: Bubby's house appears up the road, he runs to it, opens the door and walks in ----
+const ARR={g:null,door:null,t:0,step:'run',wz:0,wph:0};
+function buildArriveHouse(){ const g=new THREE.Group(), W=9, H=7, D=6, dw=1.6, dh=2.6;
+  const tex=canvasTex(512,400,(x,w,h)=>{ x.fillStyle='#b5523b';x.fillRect(0,0,w,h);x.fillStyle='rgba(0,0,0,.14)';for(let r=0;r<h;r+=14){for(let c=(r/14%2)*16;c<w;c+=32)x.fillRect(c,r,2,14);x.fillRect(0,r,w,2);}
+    const win=(a,b)=>{x.fillStyle='#f4efe6';x.fillRect(a-6,b-6,92,104);x.fillStyle='#ffd27a';x.fillRect(a,b,80,92);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(a+4,b+4,30,40);x.fillStyle='#f4efe6';x.fillRect(a+37,b,6,92);x.fillRect(a,b+43,80,6);};
+    win(50,70);win(382,70);win(50,240);win(382,240);win(216,40);
+    x.fillStyle='#fff7d6';x.fillRect(166,178,180,44);x.strokeStyle='#14213d';x.lineWidth=5;x.strokeRect(166,178,180,44);x.fillStyle='#c0262d';x.font='900 32px "Luckiest Guy",Arial Black,sans-serif';x.textAlign='center';x.fillText("BUBBY'S",256,212);
+    x.fillStyle='#e9e1d0';x.fillRect(256-dw/W*256-8,h-dh/H*h-10,dw/W*512+16,dh/H*h+10); // stone door frame
+    x.clearRect(256-dw/W*256,h-dh/H*h,dw/W*512,dh/H*h); }); // a real hole where the door goes
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(W,H),lam(0xffffff,{map:tex,alphaTest:0.5})); face.position.set(0,H/2,0.01); g.add(face);
+  const wall=lam(0x9c4433), hall=new THREE.MeshBasicMaterial({color:0xffd9a0}), hall2=new THREE.MeshBasicMaterial({color:0xf2b974});
+  const blk=(w,h,x,y)=>{ const m=new THREE.Mesh(BOX,wall); m.scale.set(w,h,D); m.position.set(x,y,-D/2); g.add(m); };
+  blk((W-dw)/2,H,-(W+dw)/4,H/2); blk((W-dw)/2,H,(W+dw)/4,H/2); blk(dw,H-dh,0,dh+(H-dh)/2);
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(dw,dh),hall); back.position.set(0,dh/2,-D+0.02); g.add(back); // warm light inside
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(dw,D),hall2); fl.rotation.x=-Math.PI/2; fl.position.set(0,0.015,-D/2); g.add(fl);
+  [-1,1].forEach(s=>{ const sw=new THREE.Mesh(new THREE.PlaneGeometry(D,dh),hall2); sw.rotation.y=s*Math.PI/2*-1; sw.position.set(s*(dw/2-0.01),dh/2,-D/2); g.add(sw); });
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(W*0.74,3,4),lam(0x5a4a5a)); roof.rotation.y=Math.PI/4; roof.scale.set(1,1,D/W*1.45); roof.position.set(0,H+1.5,-D/2); g.add(roof);
+  const step=new THREE.Mesh(BOX,lam(0xcfc6b4)); step.scale.set(dw+0.7,0.16,0.7); step.position.set(0,0.08,0.35); g.add(step);
+  const mat=new THREE.Mesh(BOX,lam(0x8a5a3a)); mat.scale.set(1.1,0.02,0.45); mat.position.set(0,0.17,0.38); g.add(mat);
+  const hinge=new THREE.Group(); hinge.position.set(-dw/2,0,-0.06); g.add(hinge);
+  const dtex=canvasTex(128,208,(x,w,h)=>{x.fillStyle='#2a6f4f';x.fillRect(0,0,w,h);x.strokeStyle='rgba(0,0,0,.28)';x.lineWidth=5;[[14,14,100,78],[14,112,100,82]].forEach(r=>x.strokeRect(...r));x.fillStyle='#ffd23f';x.fillRect(44,96,40,7);});
+  const door=new THREE.Mesh(BOX,lam(0xffffff,{map:dtex})); door.scale.set(dw-0.02,dh-0.02,0.08); door.position.set(dw/2,dh/2,0); hinge.add(door);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,8),pbr(0xffcc33,{metalness:0.9,roughness:0.3})); knob.position.set(dw-0.18,1.15,0.07); hinge.add(knob);
+  [-1,1].forEach(s=>{ const hd=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,8),lam(0x3d7a3a)); hd.scale.set(1.3,0.9,0.9); hd.position.set(s*2.6,0.45,0.6); g.add(hd); }); // little hedges
+  g.visible=false; scene.add(g); ARR.g=g; ARR.door=hinge; }
+function startArrive(){ if(!ARR.g) buildArriveHouse(); state='arrive'; clearWorld(); chase=0; P.y=0; P.vy=0; P.slide=0; P.flip=false; P.trick=null; P.dmove=null; P.phone=0; boy.phone.visible=false; BUY.t=-1; buyer.g.visible=false; handBag.visible=false;
+  ['phoneBtn','sellBtn','magnet'].forEach(k=>$(k).hidden=true); ARR.t=0; ARR.step='run'; ARR.wz=0; ARR.wph=0; ARR.door.rotation.y=0; ARR.g.position.set(0,0,-95); ARR.g.visible=true;
+  sfx.mission(); toast("BUBBY'S HOUSE!",1800); }
+function arriveSpeed(dt){ const d=-ARR.g.position.z-1.0; if(ARR.step!=='run') return 0; if(d<=0.02){ ARR.step='open'; ARR.t=0; return 0; }
+  return Math.max(Math.min(speed,Math.sqrt(2*5.5*d)), Math.min(d/dt,1.2)); }
+function arriveTick(dt,dz){ ARR.g.position.z+=dz; ARR.t+=dt; const T=ARR.t; boy.g.rotation.set(0,0,0); P.x+=(0-P.x)*Math.min(1,dt*3); P.lane=1;
+  if(ARR.step==='run'){ boy.g.position.set(P.x,0,0); animRun(boy,phase,Math.min(1,0.25+speed/14)); boy.g.position.y+=Math.abs(Math.sin(phase))*0.06*Math.min(1,speed/8); return; }
+  P.x=0;
+  if(ARR.step==='open'){ // catch breath, reach for the handle, push the door open
+    const reach=ease(clamp01((T-0.25)/0.35))*(1-ease(clamp01((T-1.35)/0.3)));
+    boy.legL.rotation.x=boy.legR.rotation.x=0; boy.armL.rotation.x=0; boy.armR.rotation.x=1.35*reach; boy.armR.rotation.z=0.12*reach;
+    boy.g.position.set(0,0,ARR.wz); boy.g.position.y=Math.sin(T*9)*0.012*(1-clamp01(T/0.6));
+    if(T>0.55&&!ARR.knock){ ARR.knock=1; tone(260,240,0.06,'square',0.06); tone(180,150,0.25,'triangle',0.05,0.08); }
+    ARR.door.rotation.y=1.75*ease(clamp01((T-0.6)/0.9));
+    if(T>1.6){ ARR.step='walk'; ARR.t=0; ARR.knock=0; } return; }
+  if(ARR.step==='walk'){ ARR.wph+=dt*7.5; ARR.wz-=dt*1.9*clamp01(T/0.3+0.3); boy.g.position.set(0,Math.abs(Math.sin(ARR.wph))*0.03,ARR.wz); animRun(boy,ARR.wph,0.5); boy.armR.rotation.z=0;
+    if(T>1.5&&!$('fade').classList.contains('on')) $('fade').classList.add('on');
+    if(T>2.05){ ARR.step='done'; ARR.g.visible=false; boy.g.position.set(0,0,0); startHome(); setTimeout(()=>$('fade').classList.remove('on'),150); } } }
 function startHome(){ snapStreet(-30); state='home'; boy.setCoat(false); boy.tie.visible=true; floorTie.visible=false; floorTie.rotation.set(0,0,0); HOME.t=0; HOME.done=level; HOME.sighed=0; HOME.slam=0; homeSet.visible=true; homeBag.visible=false; boyPack(true);
   resetPoses(); hm.g.visible=false; boyShadow.visible=hmShadow.visible=false; P.phone=0; boy.phone.visible=false; BUY.t=-1; buyer.g.visible=false; handBag.visible=false;
   $('hud').hidden=true; ['phoneBtn','sellBtn','magnet'].forEach(k=>$(k).hidden=true); if($('keyHelp')) $('keyHelp').hidden=true; $('homeBig').textContent='LEVEL '+level+' DONE!'; $('homeSub').textContent='Home at last...'; $('homeCap').hidden=false; sfx.mission(); }
@@ -2062,6 +2121,13 @@ let portrait=false;
 function resize(){ const w=window.innerWidth,h=window.innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h;
   portrait=w/h<0.85; camera.fov=portrait?74:58; camera.updateProjectionMatrix(); }
 window.addEventListener('resize',resize); resize();
+// shrink the menus so they always fit on the phone screen (and never cover the logo)
+const SIDE_MQ=matchMedia('(min-width:820px) and (min-aspect-ratio:4/3), (min-aspect-ratio:4/3) and (max-height:520px)');
+function fitDocks(){ const H=window.innerHeight, lg=$('logo'), lr=lg&&lg.offsetParent!==null&&!lg.hidden?lg.getBoundingClientRect():null;
+  document.querySelectorAll('.dock').forEach(d=>{ if(d.offsetParent===null&&getComputedStyle(d).position!=='fixed') return; const h=d.offsetHeight; if(!h) return;
+    let avail; if(SIDE_MQ.matches) avail=H-16; else { const bot=parseFloat(getComputedStyle(d).bottom)||14; avail=H-bot-(lr&&lr.height>0?lr.bottom+8:12); }
+    const f=Math.max(0.5,Math.min(1,avail/h)); const want=f>0.995?'':String(f.toFixed(3)); if(d.style.scale!==want) d.style.scale=want; }); }
+window.addEventListener('resize',fitDocks); setInterval(fitDocks,400); setTimeout(fitDocks,50);
 
 function animRun(c,ph,amp){ const s=Math.sin(ph)*amp; c.legL.rotation.x=s; c.legR.rotation.x=-s; c.armL.rotation.x=-s*0.8; c.armR.rotation.x=s*0.8; }
 
@@ -2076,6 +2142,7 @@ function frame(now){
 
   if(state==='play'){ speed=(ENDLESS?15+Math.min(36,dist*0.006):15+Math.min(19,dist*0.0085)+Math.min(14,(level-1)*3))*(P.phone>0?1.4:1); } // endless keeps getting faster
   else if(state==='menu'){ speed=9; }
+  else if(state==='arrive'){ speed=arriveSpeed(dt); }
   else { speed=Math.max(0,speed-dt*45); }
   const dz=speed*dt;
   if(state==='play') dist+=dz;
@@ -2128,7 +2195,7 @@ function frame(now){
     stats.meters=dist; stats.score=score(); if(W.cur.rain>0.5) stats.rainrun=1;
     checkMissions();
     hudMT-=dt; if(hudMT<=0){hudMT=0.25;renderHudMissions();}
-    stats.coins=coinCount/100; $('score').textContent=score(); if(score()>=LEVEL_PTS&&state==='play'&&!ENDLESS) startHome(); // endless runs never stop for home $('coins').textContent=fmtMoney(coinCount);
+    stats.coins=coinCount/100; $('score').textContent=score(); if(score()>=LEVEL_PTS&&state==='play'&&!ENDLESS) startArrive(); $('coins').textContent=fmtMoney(coinCount); // endless runs never stop for home
   }
 
   phase+=dt*(4+speed*0.42);
@@ -2199,6 +2266,7 @@ function frame(now){
       else if(P.y>0.01){ boy.legL.rotation.x=-0.9; boy.legR.rotation.x=0.6; boy.armL.rotation.x=-2.4; boy.armR.rotation.x=-2.4; }
       else { animRun(boy,phase,1.0); boy.g.position.y+=Math.abs(Math.sin(phase))*0.06; }
     }
+    if(state==='arrive') arriveTick(dt,dz);
     const hmTarget=state==='menu'?2.3:(chase>0?(P.phone>0?2.6:3.3):17);
     const side=state==='menu'?0.75:(P.lane===2?-1.25:1.25);
     hmZ+=(hmTarget-hmZ)*Math.min(1,dt*2.2); hmX+=(P.x+side-hmX)*Math.min(1,dt*5);
@@ -2229,12 +2297,12 @@ function frame(now){
     camera.position.set(wide?2.2:0.2, portrait?3.0:2.3, ROOM_Z+(portrait?8.2:5.6));
     camLook.set(wide?2.6:0.2, portrait?-0.9:1.5, ROOM_Z-1);
   } else {
-    const tgt=state==='play'?0:(state==='caught'?Math.PI*0.62:Math.PI);
-    camTheta+=(tgt-camTheta)*Math.min(1,dt*(state==='play'?2.6:2.0));
+    const tgt=(state==='play'||state==='arrive')?0:(state==='caught'?Math.PI*0.62:Math.PI);
+    camTheta+=(tgt-camTheta)*Math.min(1,dt*(state==='play'||state==='arrive'?2.6:2.0));
     const k=camTheta/Math.PI;
     const Rb=portrait?8.4:7.0, hb=portrait?4.4:3.7, Rf=portrait?5.6:4.8, hf=portrait?2.4:2.2;
     const R=Rb+(Rf-Rb)*k+(state==='caught'?1.5:0), ch=hb+(hf-hb)*k+(state==='caught'?0.6:0), cx=P.x*(portrait?0.55:0.65);
-    const fz=state==='caught'?Math.min(hmZ,3)*0.5:0;
+    const fz=state==='caught'?Math.min(hmZ,3)*0.5:(state==='arrive'?boy.g.position.z*0.75:0); // camera follows him through the door
     camera.position.set(cx+Math.sin(camTheta)*R*0.9, ch, Math.cos(camTheta)*R+fz);
     camLook.set(cx+(state==='menu'?0.35*k:0), 1.15+(portrait?-0.25:0.25)*k, -10+11.4*k+fz);
   }
